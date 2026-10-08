@@ -47,6 +47,7 @@ type Config struct {
 	GitHubAppWebhookSecret string
 	GitHubAppClientID      string
 	GitHubAppClientSecret  string
+	GitHubWebhookSecret    string
 
 	GitLabBaseURL       string
 	GitLabClientID      string
@@ -109,6 +110,7 @@ func Load() (*Config, error) {
 		GitHubAppWebhookSecret: os.Getenv("GITHUB_APP_WEBHOOK_SECRET"),
 		GitHubAppClientID:      os.Getenv("GITHUB_APP_CLIENT_ID"),
 		GitHubAppClientSecret:  os.Getenv("GITHUB_APP_CLIENT_SECRET"),
+		GitHubWebhookSecret:    os.Getenv("GITHUB_WEBHOOK_SECRET"),
 
 		GitLabBaseURL:       env("GITLAB_BASE_URL", "https://gitlab.com"),
 		GitLabClientID:      os.Getenv("GITLAB_CLIENT_ID"),
@@ -116,6 +118,9 @@ func Load() (*Config, error) {
 		GitLabWebhookSecret: os.Getenv("GITLAB_WEBHOOK_SECRET"),
 
 		WorkerEnabled: envBool("WORKER_ENABLED", true),
+	}
+	if c.GitHubWebhookSecret == "" {
+		c.GitHubWebhookSecret = c.GitHubAppWebhookSecret
 	}
 	if c.DatabaseURL == "" {
 		return nil, fmt.Errorf("DATABASE_URL is required")

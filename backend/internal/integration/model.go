@@ -103,7 +103,8 @@ func webhookDeliveryDTO(d *model.WebhookDelivery) WebhookDeliveryDTO {
 
 // ConnectGitHubInput is the body for connecting GitHub.
 type ConnectGitHubInput struct {
-	InstallID string `json:"install_id"`
+	AccessToken string `json:"access_token"`
+	InstallID   string `json:"install_id"`
 }
 
 // ConnectGitLabInput is the body for connecting GitLab.

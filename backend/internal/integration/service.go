@@ -9,6 +9,7 @@ import (
 
 	"github.com/mohammadhprp/issues/internal/activity"
 	"github.com/mohammadhprp/issues/internal/config"
+	"github.com/mohammadhprp/issues/internal/integration/github"
 	"github.com/mohammadhprp/issues/internal/model"
 	"github.com/mohammadhprp/issues/internal/outbox"
 	"github.com/mohammadhprp/issues/internal/platform/apperr"
@@ -45,7 +46,9 @@ func (s *Service) ListIntegrations(ctx context.Context, workspaceID string) ([]I
 	return out, nil
 }
 
-// ConnectGitHub links a GitHub App installation to the workspace.
+// ConnectGitHub links GitHub to the workspace. A personal access token validates
+// against the GitHub API, is stored encrypted and imports the repositories it can
+// read. Without a token the legacy GitHub App installation id is recorded.
 func (s *Service) ConnectGitHub(ctx context.Context, workspaceID, actorID string, in ConnectGitHubInput) (*IntegrationDTO, error) {
 	c := &model.CodeIntegration{
 		WorkspaceID: workspaceID, Provider: "github", Status: "connected",
@@ -58,6 +61,31 @@ func (s *Service) ConnectGitHub(ctx context.Context, workspaceID, actorID string
 	if actorID != "" {
 		c.CreatedBy = &actorID
 	}
+	var repos []github.Repository
+	if token := strings.TrimSpace(in.AccessToken); token != "" {
+		if s.cfg == nil || s.cfg.EncryptionKey == "" {
+			return nil, apperr.Invalid("encryption_not_configured", "ENCRYPTION_KEY is not configured; cannot store the GitHub token")
+		}
+		client := github.NewTokenClient(token, github.DefaultAPIURL)
+		login, err := client.Viewer(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if repos, err = client.ListRepositories(ctx); err != nil {
+			return nil, err
+		}
+		enc, err := crypto.Encrypt(s.cfg.EncryptionKey, token)
+		if err != nil {
+			return nil, err
+		}
+		c.SecretsEnc = enc
+		c.ExternalURL = strPtr("https://github.com")
+		if cfgJSON, err := json.Marshal(map[string]any{"auth": "token", "login": login}); err == nil {
+			c.Config = datatypes.JSON(cfgJSON)
+		}
+	} else if existing, err := s.repo.GetIntegration(ctx, workspaceID, "github"); err == nil {
+		c.SecretsEnc = existing.SecretsEnc
+	}
 	if err := s.repo.UpsertIntegration(ctx, c); err != nil {
 		return nil, err
 	}
@@ -65,8 +93,85 @@ func (s *Service) ConnectGitHub(ctx context.Context, workspaceID, actorID string
 	if err != nil {
 		return nil, err
 	}
+	if err := s.upsertGitHubRepositories(ctx, got, repos); err != nil {
+		return nil, err
+	}
 	dto := integrationDTO(got)
 	return &dto, nil
+}
+
+// SyncRepositories re-imports the repositories a GitHub token can read.
+func (s *Service) SyncRepositories(ctx context.Context, workspaceID, integrationID string) ([]RepositoryDTO, error) {
+	integration, err := s.requireIntegration(ctx, workspaceID, integrationID)
+	if err != nil {
+		return nil, err
+	}
+	client, err := s.githubTokenClient(integration)
+	if err != nil {
+		return nil, err
+	}
+	repos, err := client.ListRepositories(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.upsertGitHubRepositories(ctx, integration, repos); err != nil {
+		return nil, err
+	}
+	return s.ListRepositories(ctx, workspaceID, integrationID)
+}
+
+func (s *Service) upsertGitHubRepositories(ctx context.Context, integration *model.CodeIntegration, repos []github.Repository) error {
+	for _, r := range repos {
+		repo := &model.ExternalRepository{
+			WorkspaceID: integration.WorkspaceID, IntegrationID: integration.ID,
+			Provider: "github", ExternalID: r.ExternalID, FullName: r.FullName,
+			Metadata: datatypes.JSON([]byte("{}")),
+		}
+		if r.URL != "" {
+			repo.URL = &r.URL
+		}
+		if r.DefaultBranch != "" {
+			repo.DefaultBranch = &r.DefaultBranch
+		}
+		if err := s.repo.UpsertRepository(ctx, repo); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// githubTokenClient returns a GitHub client for the integration's stored token.
+func (s *Service) githubTokenClient(integration *model.CodeIntegration) (*github.TokenClient, error) {
+	if len(integration.SecretsEnc) == 0 {
+		return nil, apperr.Invalid("github_token_missing", "Connect GitHub with a personal access token first")
+	}
+	if s.cfg == nil || s.cfg.EncryptionKey == "" {
+		return nil, apperr.Invalid("encryption_not_configured", "ENCRYPTION_KEY is not configured; cannot read the GitHub token")
+	}
+	token, err := crypto.Decrypt(s.cfg.EncryptionKey, integration.SecretsEnc)
+	if err != nil {
+		return nil, err
+	}
+	return github.NewTokenClient(token, github.DefaultAPIURL), nil
+}
+
+// ensureGitHubWebhook registers the pull_request webhook on a repository when the
+// workspace connected GitHub with a token. Token-less (App) connections are not
+// touched.
+func (s *Service) ensureGitHubWebhook(ctx context.Context, integration *model.CodeIntegration, repo *model.ExternalRepository) error {
+	if integration.Provider != "github" || len(integration.SecretsEnc) == 0 {
+		return nil
+	}
+	if s.cfg == nil || s.cfg.GitHubWebhookSecret == "" {
+		return apperr.Invalid("github_webhook_secret_missing", "GITHUB_WEBHOOK_SECRET is not configured; cannot create the GitHub webhook")
+	}
+	client, err := s.githubTokenClient(integration)
+	if err != nil {
+		return err
+	}
+	hookURL := strings.TrimRight(s.cfg.APIURL, "/") + "/api/v1/integrations/github/webhook"
+	_, err = client.EnsureWebhook(ctx, repo.FullName, hookURL, s.cfg.GitHubWebhookSecret)
+	return err
 }
 
 // ConnectGitLab links a GitLab instance (and optional access token) to the workspace.
@@ -155,6 +260,9 @@ func (s *Service) LinkRepository(ctx context.Context, workspaceID, integrationID
 	}
 	if !ok {
 		return nil, apperr.NotFound("project_not_found", "Project not found")
+	}
+	if err := s.ensureGitHubWebhook(ctx, integration, repo); err != nil {
+		return nil, err
 	}
 	pid := projectID
 	if err := s.repo.LinkRepository(ctx, &repo.ID, &pid); err != nil {
@@ -294,7 +402,7 @@ type IngestResult struct {
 func (s *Service) IngestGitHubWebhook(ctx context.Context, headers http.Header, body []byte) (*IngestResult, error) {
 	secret := ""
 	if s.cfg != nil {
-		secret = s.cfg.GitHubAppWebhookSecret
+		secret = s.cfg.GitHubWebhookSecret
 	}
 	valid := VerifyGitHubSignature(secret, body, headers.Get("X-Hub-Signature-256"))
 	return s.ingest(ctx, "github", headers.Get("X-GitHub-Delivery"), headers.Get("X-GitHub-Event"), body, valid)

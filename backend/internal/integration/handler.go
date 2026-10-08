@@ -28,6 +28,7 @@ func NewHandler(svc *Service, checker *rbac.Checker) *Handler {
 //	POST  /workspaces/{workspaceId}/integrations/github/connect
 //	POST  /workspaces/{workspaceId}/integrations/gitlab/connect
 //	GET   /workspaces/{workspaceId}/integrations/{integrationId}/repositories
+//	POST  /workspaces/{workspaceId}/integrations/{integrationId}/repositories/sync
 //	POST  /workspaces/{workspaceId}/integrations/{integrationId}/repositories/{repoId}/link
 //	GET   /workspaces/{workspaceId}/integrations/{integrationId}/webhooks
 //	POST  /integrations/webhooks/{deliveryId}/replay
@@ -38,6 +39,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/workspaces/{workspaceId}/integrations/github/connect", h.connectGitHub)
 	r.Post("/workspaces/{workspaceId}/integrations/gitlab/connect", h.connectGitLab)
 	r.Get("/workspaces/{workspaceId}/integrations/{integrationId}/repositories", h.listRepositories)
+	r.Post("/workspaces/{workspaceId}/integrations/{integrationId}/repositories/sync", h.syncRepositories)
 	r.Post("/workspaces/{workspaceId}/integrations/{integrationId}/repositories/{repoId}/link", h.linkRepository)
 	r.Get("/workspaces/{workspaceId}/integrations/{integrationId}/webhooks", h.webhookHealth)
 	r.Post("/integrations/webhooks/{deliveryId}/replay", h.replay)
@@ -128,6 +130,19 @@ func (h *Handler) listRepositories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items, err := h.svc.ListRepositories(r.Context(), wsID, chi.URLParam(r, "integrationId"))
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": items})
+}
+
+func (h *Handler) syncRepositories(w http.ResponseWriter, r *http.Request) {
+	wsID, ok := h.requireAdmin(w, r)
+	if !ok {
+		return
+	}
+	items, err := h.svc.SyncRepositories(r.Context(), wsID, chi.URLParam(r, "integrationId"))
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
