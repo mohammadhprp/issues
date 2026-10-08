@@ -36,7 +36,9 @@ import type { ID, Project } from "@/types";
 
 /** How many unread notifications we count for the Inbox badge (then "99+"). */
 const UNREAD_LIMIT = 50;
-/** How many project glyphs the collapsed rail surfaces before scrolling. */
+/** How many project rows the expanded sidebar lists before "All projects". */
+const SIDEBAR_PROJECT_LIMIT = 8;
+/** How many project glyphs the collapsed rail surfaces before "+N more". */
 const RAIL_PROJECT_LIMIT = 4;
 
 function ProjectGlyph({ project, className }: { project: Project; className?: string }) {
@@ -269,7 +271,7 @@ function ExpandedNav({
           open={isGroupOpen("projects")}
           onToggle={() => toggleGroup("projects")}
         >
-          {projects.slice(0, 8).map((project) => {
+          {projects.slice(0, SIDEBAR_PROJECT_LIMIT).map((project) => {
             const href = `/w/${slug}/projects/${project.key}`;
             const active =
               pathname === href || pathname.startsWith(`${href}/`);
@@ -296,7 +298,11 @@ function ExpandedNav({
           })}
           <NavItemLink
             href={`/w/${slug}/projects`}
-            label="All projects"
+            label={
+              projects.length > SIDEBAR_PROJECT_LIMIT
+                ? `${projects.length - SIDEBAR_PROJECT_LIMIT} more projects`
+                : "All projects"
+            }
             icon={FolderKanban}
             active={false}
             onNavigate={onNavigate}
@@ -378,6 +384,17 @@ function CollapsedNav({
                 </RailLink>
               );
             })}
+            {projects.length > RAIL_PROJECT_LIMIT ? (
+              <RailLink
+                href={`/w/${slug}/projects`}
+                label={`${projects.length - RAIL_PROJECT_LIMIT} more projects`}
+                onNavigate={onNavigate}
+              >
+                <span className="text-2xs font-semibold tabular-nums text-muted-foreground">
+                  +{projects.length - RAIL_PROJECT_LIMIT}
+                </span>
+              </RailLink>
+            ) : null}
           </div>
         </>
       ) : null}
