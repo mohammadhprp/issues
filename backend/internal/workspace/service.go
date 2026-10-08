@@ -11,20 +11,46 @@ import (
 	"github.com/mohammadhprp/issues/internal/outbox"
 	"github.com/mohammadhprp/issues/internal/platform/apperr"
 	"github.com/mohammadhprp/issues/internal/platform/ids"
+	"github.com/mohammadhprp/issues/internal/platform/log"
 	"gorm.io/gorm"
 )
 
+// ObjectDeleter removes stored file objects (implemented by storage.S3).
+type ObjectDeleter interface {
+	DeleteObject(ctx context.Context, key string) error
+}
+
 // Service implements workspace business rules.
 type Service struct {
-	repo   *Repository
-	db     *gorm.DB
-	cfg    *config.Config
-	outbox *outbox.Enqueuer
+	repo    *Repository
+	db      *gorm.DB
+	cfg     *config.Config
+	outbox  *outbox.Enqueuer
+	objects ObjectDeleter
 }
 
 // NewService builds the workspace service.
-func NewService(repo *Repository, db *gorm.DB, cfg *config.Config, enq *outbox.Enqueuer) *Service {
-	return &Service{repo: repo, db: db, cfg: cfg, outbox: enq}
+func NewService(repo *Repository, db *gorm.DB, cfg *config.Config, enq *outbox.Enqueuer, objects ObjectDeleter) *Service {
+	return &Service{repo: repo, db: db, cfg: cfg, outbox: enq, objects: objects}
+}
+
+// Delete permanently removes a workspace and everything in it. Database rows
+// cascade from the workspace; stored file objects are removed afterwards on a
+// best-effort basis, since a failed object delete must not resurrect the workspace.
+func (s *Service) Delete(ctx context.Context, workspaceID string) error {
+	keys, err := s.repo.FileObjectKeys(ctx, workspaceID)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.Delete(ctx, workspaceID); err != nil {
+		return err
+	}
+	for _, key := range keys {
+		if err := s.objects.DeleteObject(ctx, key); err != nil {
+			log.Warn("workspace delete: could not remove stored file", "workspace_id", workspaceID, "key", key, "error", err)
+		}
+	}
+	return nil
 }
 
 // List returns the caller's workspaces.

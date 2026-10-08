@@ -93,6 +93,16 @@ func (s *S3) PresignPut(ctx context.Context, key, contentType string, expires ti
 	return req.URL, headers, nil
 }
 
+// DeleteObject removes an object from the bucket. It is a no-op when storage is
+// not configured.
+func (s *S3) DeleteObject(ctx context.Context, key string) error {
+	if !s.Configured() {
+		return nil
+	}
+	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)})
+	return err
+}
+
 // PresignGet returns a presigned GET URL for an object key.
 func (s *S3) PresignGet(ctx context.Context, key string, expires time.Duration) (string, error) {
 	req, err := s.presigner.PresignGetObject(ctx,

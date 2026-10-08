@@ -82,6 +82,7 @@ type fixture struct {
 	projectKey  string
 
 	workspaces *workspace.Service
+	objects    *recordingObjects
 	projects   *project.Service
 	issues     *issue.Service
 	sprints    *sprint.Service
@@ -116,7 +117,8 @@ func newFixture(t *testing.T) *fixture {
 	require.NoError(t, authRepo.CreateUser(ctx, u))
 	f.userID = u.ID
 
-	f.workspaces = workspace.NewService(workspace.NewRepository(d.G), d.G, cfg, enq)
+	f.objects = &recordingObjects{}
+	f.workspaces = workspace.NewService(workspace.NewRepository(d.G), d.G, cfg, enq, f.objects)
 	ws, err := f.workspaces.Create(ctx, u.ID, "Integration WS "+suffix, "", "itest-"+suffix)
 	require.NoError(t, err)
 	f.workspaceID = ws.ID

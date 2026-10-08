@@ -92,7 +92,7 @@ func newFixture(t *testing.T) *fixture {
 	f.memberName = "Member " + suffix
 	f.memberID = f.createUser(f.memberName, "itest-wiki-"+suffix+"-m@example.test")
 
-	f.workspaces = workspace.NewService(workspace.NewRepository(d.G), d.G, cfg, enq)
+	f.workspaces = workspace.NewService(workspace.NewRepository(d.G), d.G, cfg, enq, nil)
 	ws, err := f.workspaces.Create(ctx, f.ownerID, "Wiki WS "+suffix, "", "itest-wiki-"+suffix)
 	require.NoError(t, err)
 	f.workspaceID = ws.ID

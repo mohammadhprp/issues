@@ -27,6 +27,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/workspaces", h.create)
 	r.Get("/workspaces/{workspaceId}", h.get)
 	r.Patch("/workspaces/{workspaceId}", h.update)
+	r.Delete("/workspaces/{workspaceId}", h.delete)
 	r.Get("/workspaces/{workspaceId}/members", h.listMembers)
 	r.Post("/workspaces/{workspaceId}/members/invite", h.invite)
 	r.Get("/workspaces/{workspaceId}/invites", h.listInvites)
@@ -81,6 +82,20 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		Icon: ws.Icon, OwnerID: ws.OwnerID, Role: role,
 		CreatedAt: ws.CreatedAt, UpdatedAt: ws.UpdatedAt,
 	})
+}
+
+// delete permanently removes a workspace. Only its owner may do this.
+func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
+	wsID := chi.URLParam(r, "workspaceId")
+	if _, err := h.checker.RequireWorkspaceRole(r.Context(), wsID, auth.UserID(r.Context()), rbac.RoleOwner); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	if err := h.svc.Delete(r.Context(), wsID); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.NoContent(w)
 }
 
 type updateRequest struct {

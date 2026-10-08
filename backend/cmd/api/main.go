@@ -24,6 +24,7 @@ import (
 	"github.com/mohammadhprp/issues/internal/rbac"
 	"github.com/mohammadhprp/issues/internal/seed"
 	"github.com/mohammadhprp/issues/internal/server"
+	"github.com/mohammadhprp/issues/internal/storage"
 	"github.com/mohammadhprp/issues/internal/workspace"
 )
 
@@ -120,7 +121,8 @@ func wire(ctx context.Context, cfg *config.Config, database *db.DB) server.Deps 
 	authHandler := auth.NewHandler(authSvc, cfg)
 
 	wsRepo := workspace.NewRepository(database.G)
-	wsSvc := workspace.NewService(wsRepo, database.G, cfg, enqueuer)
+	s3, _ := storage.NewS3(ctx, cfg)
+	wsSvc := workspace.NewService(wsRepo, database.G, cfg, enqueuer, s3)
 	wsHandler := workspace.NewHandler(wsSvc, checker)
 
 	deps := server.Deps{

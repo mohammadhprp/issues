@@ -47,6 +47,27 @@ func (r *Repository) GetBySlug(ctx context.Context, slug string) (*model.Workspa
 	return &w, err
 }
 
+// Delete removes a workspace. Every workspace-scoped table cascades from the
+// workspaces row, so this deletes its projects, issues, wiki, teams and files rows.
+func (r *Repository) Delete(ctx context.Context, id string) error {
+	res := r.db.WithContext(ctx).Where("id = ?", id).Delete(&model.Workspace{})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return apperr.NotFound("workspace_not_found", "Workspace not found")
+	}
+	return nil
+}
+
+// FileObjectKeys lists the object-store keys of every file in a workspace.
+func (r *Repository) FileObjectKeys(ctx context.Context, workspaceID string) ([]string, error) {
+	var keys []string
+	err := r.db.WithContext(ctx).Raw(
+		`SELECT object_key FROM files WHERE workspace_id = ?`, workspaceID).Scan(&keys).Error
+	return keys, err
+}
+
 // Update applies a partial update.
 func (r *Repository) Update(ctx context.Context, id string, fields map[string]any) error {
 	return r.db.WithContext(ctx).Model(&model.Workspace{}).Where("id = ?", id).Updates(fields).Error
