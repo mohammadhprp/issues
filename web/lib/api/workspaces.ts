@@ -41,6 +41,11 @@ export function updateWorkspace(
   return api.patch<Workspace>(`/workspaces/${workspaceId}`, input);
 }
 
+/** `DELETE /workspaces/{workspaceId}` — owner only; removes all workspace data. */
+export function deleteWorkspace(workspaceId: ID): Promise<void> {
+  return api.delete<void>(`/workspaces/${workspaceId}`);
+}
+
 export async function listMembers(workspaceId: ID): Promise<Member[]> {
   const res = await api.get<ListResponse<Member>>(
     `/workspaces/${workspaceId}/members`,

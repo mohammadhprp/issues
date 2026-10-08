@@ -13,6 +13,7 @@ import { isWorkspaceAdmin } from "@/features/settings/lib/roles";
 import type { Workspace } from "@/types";
 
 import { useUpdateWorkspace } from "../hooks";
+import { DeleteWorkspaceSection } from "./delete-workspace-section";
 
 /**
  * The form is keyed by `workspace.updated_at` so a saved workspace remounts it
@@ -123,5 +124,10 @@ function GeneralForm({ workspace }: { workspace: Workspace }) {
 /** Workspace General settings (spec §48). */
 export function GeneralSection() {
   const { workspace } = useWorkspace();
-  return <GeneralForm key={workspace.updated_at} workspace={workspace} />;
+  return (
+    <div className="flex flex-col gap-5">
+      <GeneralForm key={workspace.updated_at} workspace={workspace} />
+      <DeleteWorkspaceSection workspace={workspace} />
+    </div>
+  );
 }

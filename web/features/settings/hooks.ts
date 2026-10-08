@@ -1,10 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
+import { useSession } from "@/components/providers/session-provider";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api/client";
 import {
+  deleteWorkspace as deleteWorkspaceRequest,
   inviteMember,
   listWorkspaceInvites,
   removeMember as removeMemberRequest,
@@ -328,6 +331,29 @@ export function useRevokeWorkspaceInvite(workspaceId: ID) {
     },
     onError: (error) => {
       toast.error(message(error, "Could not revoke the invitation."));
+    },
+  });
+}
+
+/**
+ * Deletes a workspace, then leaves it. The session is refetched before
+ * navigating so `/w` no longer sees the deleted workspace and either opens
+ * another one or shows the create-workspace screen.
+ */
+export function useDeleteWorkspace(workspaceId: ID) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const { refetch } = useSession();
+  return useMutation({
+    mutationFn: () => deleteWorkspaceRequest(workspaceId),
+    onSuccess: async () => {
+      await refetch();
+      queryClient.removeQueries({ queryKey: queryKeys.workspaces.detail(workspaceId) });
+      toast.success("Workspace deleted");
+      router.replace("/w");
+    },
+    onError: (error) => {
+      toast.error(message(error, "Could not delete the workspace."));
     },
   });
 }
