@@ -162,7 +162,7 @@ function DataTable<TData>({
                       <button
                         type="button"
                         onClick={header.column.getToggleSortingHandler()}
-                        className="inline-flex items-center gap-1 rounded text-muted-foreground transition-colors hover:text-foreground"
+                        className="group inline-flex items-center gap-1 rounded text-muted-foreground transition-colors hover:text-foreground"
                       >
                         {flexRender(header.column.columnDef.header, header.getContext())}
                         {sorted === "asc" ? (
