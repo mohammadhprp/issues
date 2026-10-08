@@ -1,0 +1,26 @@
+# Issues — registry override for the production profile.
+#
+# Layer on top of docker-compose.prod.yml so api and web run prebuilt images
+# pulled from a container registry instead of building from source on the host.
+#
+# Usage (normally via scripts/ci/deploy.sh):
+#   IMAGE_TAG=<git-sha> docker compose \
+#     -f deploy/compose/docker-compose.prod.yml \
+#     -f deploy/compose/docker-compose.registry.yml \
+#     --env-file .env pull
+#
+# Images are published by CI as:
+#   ${IMAGE_REGISTRY}/issues-backend:${IMAGE_TAG}
+#   ${IMAGE_REGISTRY}/issues-web:${IMAGE_TAG}
+name: issues-prod
+
+services:
+  api:
+    build: !reset null
+    image: ${IMAGE_REGISTRY:-ghcr.io/mohammadhprp}/issues-backend:${IMAGE_TAG:-latest}
+    pull_policy: always
+
+  web:
+    build: !reset null
+    image: ${IMAGE_REGISTRY:-ghcr.io/mohammadhprp}/issues-web:${IMAGE_TAG:-latest}
+    pull_policy: always
