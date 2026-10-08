@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { formatDueDate, isOverdue, relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { dueSortValue, priorityRank, updatedSortValue } from "../lib";
 import type { WorkspaceIssue } from "../types";
 
 export interface WorkTableProps {
@@ -40,7 +41,7 @@ function WorkTable({ issues, isLoading, emptyState, onOpen }: WorkTableProps) {
       },
       {
         id: "title",
-        enableSorting: false,
+        accessorFn: (row) => row.title,
         header: () => <span>Title</span>,
         cell: ({ row }) => (
           <span className="block max-w-[36rem] truncate text-sm text-foreground">
@@ -73,7 +74,7 @@ function WorkTable({ issues, isLoading, emptyState, onOpen }: WorkTableProps) {
       },
       {
         id: "priority",
-        enableSorting: false,
+        accessorFn: (row) => priorityRank(row.priority),
         meta: { headerClassName: "w-10" },
         header: () => <span className="sr-only">Priority</span>,
         cell: ({ row }) => <PriorityBadge priority={row.original.priority} variant="icon" />,
@@ -87,7 +88,7 @@ function WorkTable({ issues, isLoading, emptyState, onOpen }: WorkTableProps) {
       },
       {
         id: "due_date",
-        enableSorting: false,
+        accessorFn: (row) => dueSortValue(row),
         meta: { headerClassName: "w-[96px]" },
         header: () => <span>Due</span>,
         cell: ({ row }) => {
@@ -106,7 +107,7 @@ function WorkTable({ issues, isLoading, emptyState, onOpen }: WorkTableProps) {
       },
       {
         id: "updated_at",
-        enableSorting: false,
+        accessorFn: (row) => updatedSortValue(row),
         meta: { headerClassName: "w-[104px]" },
         header: () => <span>Updated</span>,
         cell: ({ row }) => (

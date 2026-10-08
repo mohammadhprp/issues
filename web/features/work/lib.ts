@@ -1,4 +1,5 @@
-import type { IssueSummary, Project } from "@/types";
+import { PRIORITIES } from "@/lib/issue-meta";
+import type { IssueSummary, Priority, Project } from "@/types";
 
 import type {
   WorkFilters,
@@ -109,6 +110,22 @@ export function sortIssues(issues: WorkspaceIssue[]): WorkspaceIssue[] {
     if (b.due_date) return 1;
     return 0;
   });
+}
+
+/** Sort key for the priority column: 0 is most urgent, unknown values last. */
+export function priorityRank(priority: Priority): number {
+  const index = PRIORITIES.indexOf(priority);
+  return index === -1 ? PRIORITIES.length : index;
+}
+
+/** Sort key for the due column; `undefined` puts issues without a date last. */
+export function dueSortValue(issue: Pick<IssueSummary, "due_date">): number | undefined {
+  return issue.due_date ? time(issue.due_date) : undefined;
+}
+
+/** Sort key for the updated column (epoch milliseconds). */
+export function updatedSortValue(issue: Pick<IssueSummary, "updated_at">): number {
+  return time(issue.updated_at);
 }
 
 /** Deduplicate merged issues by id, keeping the first occurrence. */
