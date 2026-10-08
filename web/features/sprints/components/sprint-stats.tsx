@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 
 import type { SprintReport } from "../api";
-import { completionPercent, formatPoints, ratioPercent } from "../lib";
+import { completionPercent, formatPoints, pluralize, ratioPercent } from "../lib";
 
 interface StatCardProps {
   label: string;
@@ -157,7 +157,10 @@ function SprintScopePanel({ report }: SprintScopePanelProps) {
         <ScopeRow
           icon={Undo2}
           label="Carried over"
-          secondary={`${report.issues_carried_over} issue(s) not finished`}
+          secondary={`${report.issues_carried_over} ${pluralize(
+            report.issues_carried_over,
+            "issue",
+          )} not finished`}
           primary={`${formatPoints(report.carried_over)} pts`}
           tone="warning"
         />

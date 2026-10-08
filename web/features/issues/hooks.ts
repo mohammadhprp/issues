@@ -12,6 +12,11 @@ import * as React from "react";
 
 import { useSession } from "@/components/providers/session-provider";
 import { toast } from "@/components/ui/toast";
+import {
+  invalidateSprintList,
+  invalidateSprintScope,
+  sprintKeys,
+} from "@/features/sprints/keys";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type {
@@ -236,6 +241,11 @@ export function useCreateIssue(projectId: ID | null | undefined) {
         void qc.invalidateQueries({ queryKey: issueKeys.listPrefix(projectId) });
         void qc.invalidateQueries({ queryKey: issueKeys.all(projectId) });
       }
+      // Creating into a sprint changes that sprint's report (scope added) and counters.
+      if (issue.sprint_id) {
+        invalidateSprintScope(qc, issue.sprint_id);
+        invalidateSprintList(qc, projectId);
+      }
       qc.setQueryData(queryKeys.issues.detail(issue.id), issue);
       qc.setQueryData(queryKeys.issues.detail(issue.key), issue);
     },
@@ -273,7 +283,11 @@ export function useUpdateIssue() {
           ...optimisticSummary,
         });
       }
-      return { previous, projectId };
+      return {
+        previous,
+        projectId,
+        previousSprintId: previous?.sprint_id ?? null,
+      };
     },
     onError: (error, vars, context) => {
       if (context?.previous) {
@@ -301,6 +315,12 @@ export function useUpdateIssue() {
       }
       if (issue?.id) {
         void qc.invalidateQueries({ queryKey: queryKeys.issues.activity(issue.id) });
+      }
+      // Moving an issue between sprints changes both sprints' reports.
+      if (vars.input.sprint_id !== undefined) {
+        invalidateSprintScope(qc, context?.previousSprintId);
+        invalidateSprintScope(qc, issue ? issue.sprint_id : vars.input.sprint_id);
+        invalidateSprintList(qc, context?.projectId);
       }
     },
   });
@@ -368,10 +388,15 @@ export function useBulkIssues(projectId: ID | null | undefined) {
     onSuccess: (result) => {
       toast.success(`Updated ${result.updated} issue${result.updated === 1 ? "" : "s"}.`);
     },
-    onSettled: () => {
+    onSettled: (_result, _error, vars) => {
       if (projectId) {
         void qc.invalidateQueries({ queryKey: issueKeys.listPrefix(projectId) });
         void qc.invalidateQueries({ queryKey: issueKeys.all(projectId) });
+      }
+      // Bulk sprint moves can touch any sprint, so refresh every sprint scope.
+      if (vars.op === "sprint") {
+        void qc.invalidateQueries({ queryKey: sprintKeys.all });
+        invalidateSprintList(qc, projectId);
       }
     },
   });

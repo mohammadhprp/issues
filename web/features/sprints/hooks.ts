@@ -21,21 +21,9 @@ import {
   type StartSprintInput,
   type UpdateSprintInput,
 } from "./api";
+import { sprintKeys } from "./keys";
 
-/**
- * Query keys owned by the sprints feature. The list key intentionally matches
- * `queryKeys.projects.sprints` so cross-feature invalidations stay coherent.
- */
-export const sprintKeys = {
-  list: (projectId: ID) => ["projects", projectId, "sprints"] as const,
-  detail: (sprintId: ID) => ["sprints", sprintId] as const,
-  burndown: (sprintId: ID) => ["sprints", sprintId, "burndown"] as const,
-  report: (projectId: ID, sprintId: ID) =>
-    ["sprints", sprintId, "report", projectId] as const,
-  sprintIssues: (projectId: ID, sprintId: ID) =>
-    ["sprints", sprintId, "issues", projectId] as const,
-  candidates: (projectId: ID) => ["sprints", "candidates", projectId] as const,
-};
+export { sprintKeys };
 
 const LIST_STALE_TIME = 30_000;
 const DETAIL_STALE_TIME = 30_000;

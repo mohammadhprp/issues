@@ -23,6 +23,11 @@ import {
   snapshotIssueCaches,
   type IssuePatch,
 } from "@/features/board/lib/cache";
+import {
+  invalidateSprintList,
+  invalidateSprintScope,
+  sprintKeys,
+} from "@/features/sprints/keys";
 
 export { useQuickUpdateIssue } from "@/features/board/hooks/use-board";
 
@@ -106,7 +111,7 @@ export function useBulkAction(projectId: ID | undefined) {
           `${result.updated} issue${result.updated === 1 ? "" : "s"} updated`,
       );
     },
-    onSettled: () => {
+    onSettled: (_result, _error, variables) => {
       void queryClient.invalidateQueries({
         queryKey: ["projects", projectId ?? "none", "issues"],
       });
@@ -116,6 +121,10 @@ export function useBulkAction(projectId: ID | undefined) {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.projects.sprints(projectId ?? "none"),
       });
+      // Sprint membership (or deletion) can change any sprint's report.
+      if (variables.op === "sprint") {
+        void queryClient.invalidateQueries({ queryKey: sprintKeys.all });
+      }
     },
   });
 }
@@ -157,12 +166,17 @@ export function useMoveIssuesToSprint(projectId: ID | undefined) {
         } moved to sprint`,
       );
     },
-    onSettled: () => {
+    onSettled: (_sprint, _error, variables) => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.projects.sprints(projectId ?? "none"),
       });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.projects.board(projectId ?? "none"),
+      });
+      // The destination sprint's report and planning pool gained issues.
+      invalidateSprintScope(queryClient, variables.sprintId);
+      void queryClient.invalidateQueries({
+        queryKey: sprintKeys.candidates(projectId ?? "none"),
       });
     },
   });
@@ -176,6 +190,11 @@ export function useQuickCreateIssue(projectId: ID | undefined) {
     mutationFn: (input: CreateIssueInput) => createIssue(projectId as ID, input),
     onSuccess: (issue) => {
       toast.success(`${issue.key} created`);
+      // Inline create under a sprint group changes that sprint's report (scope added).
+      if (issue.sprint_id) {
+        invalidateSprintScope(queryClient, issue.sprint_id);
+        invalidateSprintList(queryClient, projectId);
+      }
     },
     onError: (error) => {
       toast.error("Couldn't create issue", { description: errorMessage(error) });

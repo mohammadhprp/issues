@@ -3,6 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { toast } from "@/components/ui/toast";
+import {
+  invalidateSprintList,
+  sprintKeys,
+} from "@/features/sprints/keys";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type { Board, ID, IssueSummary, Sprint } from "@/types";
@@ -145,13 +149,19 @@ export function useQuickUpdateIssue(projectId: ID | undefined) {
       if (context) restoreIssueCaches(queryClient, context.snapshot);
       toast.error("Couldn't update issue", { description: errorMessage(error) });
     },
-    onSuccess: (issue) => {
+    onSuccess: (issue, variables) => {
       if (projectId && issue?.id) patchIssueEverywhere(queryClient, projectId, issue.id, issue);
       // Keep the issue preview drawer (keyed by issue key) in sync.
       void queryClient.invalidateQueries({
         queryKey: ["issues"],
         predicate: (query) => query.queryKey.length === 2,
       });
+      // Sprint quick-edits change the report; the previous sprint is unknown
+      // here, so refresh every sprint scope.
+      if (variables.body.sprint_id !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: sprintKeys.all });
+        invalidateSprintList(queryClient, projectId);
+      }
     },
   });
 }
