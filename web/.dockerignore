@@ -1,0 +1,16 @@
+# Build context exclusions for the Next.js web image.
+node_modules
+.next
+out
+dist
+coverage
+.git
+.gitignore
+*.md
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
+e2e
+tests

@@ -1,0 +1,3 @@
+# Issues — self-hosted Agile project management
+User-agent: *
+Disallow: /
