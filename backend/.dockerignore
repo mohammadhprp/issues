@@ -1,0 +1,12 @@
+# Build context exclusions for the Go backend image.
+.git
+.gitignore
+*.md
+tmp/
+bin/
+tests/
+coverage.out
+*.test
+.env
+.env.*
+!.env.example
