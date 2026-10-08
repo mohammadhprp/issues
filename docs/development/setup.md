@@ -12,7 +12,7 @@ This guide gets the **Issues** app running locally, either with Docker Compose
 - [7. Run the API](#7-run-the-api)
 - [8. Run the web app](#8-run-the-web-app)
 - [9. MinIO / object storage](#9-minio--object-storage)
-- [10. GitHub App setup](#10-github-app-setup)
+- [10. GitHub setup (personal access token)](#10-github-setup-personal-access-token)
 - [11. GitLab setup](#11-gitlab-setup)
 - [12. SMTP setup](#12-smtp-setup)
 - [13. Running tests](#13-running-tests)
@@ -275,23 +275,20 @@ directly to S3/MinIO, then confirms. To point at AWS S3 instead, set
 
 ---
 
-## 10. GitHub App setup
+## 10. GitHub setup (personal access token)
 
 Full walkthrough: [docs/integrations/github.md](../integrations/github.md).
 Summary:
 
-1. Create a GitHub App (Settings → Developer settings → GitHub Apps).
-2. Set the callback URL to `http://localhost:8080/api/v1/integrations/github/callback`.
-3. Set the webhook URL to `http://localhost:8080/api/v1/integrations/github/webhook`
-   and a webhook secret; subscribe to **Pull request** events.
-4. Grant repository permissions: **Pull requests: Read**, **Metadata: Read**,
-   **Contents: Read**.
-5. Copy the App ID, private key, client ID/secret and webhook secret into `.env`:
-   `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_WEBHOOK_SECRET`,
-   `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`.
-6. Restart the API, then connect the app from **Workspace settings → Integrations**.
+1. Create a fine-grained personal access token with **Metadata: Read** and
+   **Webhooks: Read and write** (or a classic token with `repo` and `admin:repo_hook`).
+2. Set `GITHUB_WEBHOOK_SECRET` in `.env` to any random string, and `API_URL` to the
+   public API origin (e.g. a tunnel URL from `ngrok http 8080`).
+3. Restart the API, then connect GitHub from **Workspace settings → Integrations**
+   by pasting the token.
 
-Use a tunnel (e.g. `ngrok http 8080`) if GitHub must reach your local machine.
+Linking a repository registers the pull request webhook through the GitHub API, so
+the token needs admin access to that repository.
 
 ---
 

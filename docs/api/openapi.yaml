@@ -1440,13 +1440,14 @@ paths:
       - $ref: "#/components/parameters/workspaceId"
     post:
       tags: [Integrations]
-      summary: Start a GitHub App connection
+      summary: Connect GitHub with a personal access token (or a legacy App install id)
       requestBody:
         content:
           application/json:
             schema:
               type: object
               properties:
+                access_token: { type: string, description: "Stored encrypted; validated against GitHub before connecting." }
                 install_id: { type: string }
       responses:
         "200":

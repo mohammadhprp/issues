@@ -207,11 +207,12 @@ PATCH /notification-preferences           {event_type, in_app?, email?}
 
 ```
 GET   /workspaces/:workspaceId/integrations
-POST  /workspaces/:workspaceId/integrations/github/connect   {install_id?}
+POST  /workspaces/:workspaceId/integrations/github/connect   {access_token?,install_id?}
 POST  /workspaces/:workspaceId/integrations/gitlab/connect   {base_url?,access_token?}
 GET   /integrations/github/callback
 GET   /integrations/gitlab/callback
 GET   /workspaces/:workspaceId/integrations/:integrationId/repositories
+POST  /workspaces/:workspaceId/integrations/:integrationId/repositories/sync   (GitHub token: re-import repos)
 POST  /workspaces/:workspaceId/integrations/:integrationId/repositories/:repoId/link  {project_id}
 GET   /workspaces/:workspaceId/integrations/:integrationId/webhooks   (health)
 POST  /integrations/github/webhook
