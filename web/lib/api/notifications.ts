@@ -2,6 +2,7 @@ import { api } from "./client";
 import type { AppNotification, ID, Paginated } from "@/types";
 
 export interface NotificationListParams {
+  workspaceId?: ID;
   unread?: boolean;
   limit?: number;
   cursor?: string;
@@ -13,6 +14,7 @@ export function listNotifications(
 ): Promise<Paginated<AppNotification>> {
   return api.get<Paginated<AppNotification>>("/notifications", {
     query: {
+      workspace_id: params.workspaceId,
       unread: params.unread,
       limit: params.limit,
       cursor: params.cursor,

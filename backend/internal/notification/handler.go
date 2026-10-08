@@ -47,7 +47,8 @@ func (h *Handler) Routes(r chi.Router) {
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	unread := r.URL.Query().Get("unread") == "true"
 	limit := queryInt(r, "limit", 30)
-	items, next, err := h.svc.List(r.Context(), auth.UserID(r.Context()), unread, limit, r.URL.Query().Get("cursor"))
+	workspaceID := r.URL.Query().Get("workspace_id")
+	items, next, err := h.svc.List(r.Context(), auth.UserID(r.Context()), workspaceID, unread, limit, r.URL.Query().Get("cursor"))
 	if err != nil {
 		httpx.Error(w, r, err)
 		return

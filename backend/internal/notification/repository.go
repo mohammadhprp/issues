@@ -51,13 +51,17 @@ func (r *Repository) Create(ctx context.Context, n *model.Notification) error {
 	return r.db.WithContext(ctx).Create(n).Error
 }
 
-// List returns a user's notifications newest-first. When unread is true only
-// unread notifications are returned. It fetches limit+1 rows to detect a next page.
-func (r *Repository) List(ctx context.Context, userID string, unread bool, limit int, after *pageKey) ([]model.Notification, error) {
+// List returns a user's notifications newest-first. When workspaceID is set only that
+// workspace's notifications are returned. When unread is true only unread notifications
+// are returned. It fetches limit+1 rows to detect a next page.
+func (r *Repository) List(ctx context.Context, userID, workspaceID string, unread bool, limit int, after *pageKey) ([]model.Notification, error) {
 	if limit <= 0 || limit > 100 {
 		limit = 30
 	}
 	q := r.db.WithContext(ctx).Model(&model.Notification{}).Where("user_id = ?", userID)
+	if workspaceID != "" {
+		q = q.Where("workspace_id = ?", workspaceID)
+	}
 	if unread {
 		q = q.Where("read_at IS NULL")
 	}

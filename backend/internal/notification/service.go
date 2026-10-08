@@ -81,14 +81,14 @@ func (p *EmailProvider) Send(ctx context.Context, n Notification) error {
 
 // -------------------------------------------------------------------- service
 
-// List returns notifications for a user with cursor pagination.
-func (s *Service) List(ctx context.Context, userID string, unread bool, limit int, cursorRaw string) ([]NotificationDTO, *string, error) {
+// List returns notifications for a user with cursor pagination, optionally scoped to one workspace.
+func (s *Service) List(ctx context.Context, userID, workspaceID string, unread bool, limit int, cursorRaw string) ([]NotificationDTO, *string, error) {
 	limit = ClampLimit(limit, 30, 100)
 	after, err := decodeCursor(cursorRaw)
 	if err != nil {
 		return nil, nil, err
 	}
-	rows, err := s.repo.List(ctx, userID, unread, limit, after)
+	rows, err := s.repo.List(ctx, userID, workspaceID, unread, limit, after)
 	if err != nil {
 		return nil, nil, err
 	}

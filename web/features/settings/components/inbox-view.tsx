@@ -106,10 +106,18 @@ export function InboxView() {
   const [unreadOnly, setUnreadOnly] = React.useState(false);
 
   const query = useInfiniteQuery({
-    queryKey: ["notifications", { unread: unreadOnly, limit: PAGE_SIZE }],
+    queryKey: [
+      "notifications",
+      { workspaceId: workspace.id, unread: unreadOnly, limit: PAGE_SIZE },
+    ],
     queryFn: ({ pageParam, signal }) =>
       listNotifications(
-        { unread: unreadOnly || undefined, limit: PAGE_SIZE, cursor: pageParam },
+        {
+          workspaceId: workspace.id,
+          unread: unreadOnly || undefined,
+          limit: PAGE_SIZE,
+          cursor: pageParam,
+        },
         signal,
       ),
     initialPageParam: undefined as string | undefined,

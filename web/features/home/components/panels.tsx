@@ -452,8 +452,9 @@ export function RecentActivityPanel() {
 export function NotificationsSummaryPanel() {
   const { workspace } = useWorkspace();
   const query = useQuery({
-    queryKey: queryKeys.notifications.list({ limit: 5 }),
-    queryFn: ({ signal }) => listNotifications({ limit: 5 }, signal),
+    queryKey: queryKeys.notifications.list({ workspaceId: workspace.id, limit: 5 }),
+    queryFn: ({ signal }) =>
+      listNotifications({ workspaceId: workspace.id, limit: 5 }, signal),
     retry: false,
   });
   const items = query.data?.data ?? [];
