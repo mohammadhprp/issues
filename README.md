@@ -1,12 +1,9 @@
 # Issues
 
-A self-hosted, Jira-style Agile project-management workspace for software teams.
+A self-hosted, Agile project-management workspace for software teams.
 Issues combines a dense, fast issue/board experience with sprints, backlog,
 reports, a project wiki, GitHub/GitLab linking, notifications and S3 file
 storage — all running from a single Docker Compose stack.
-
-> One Go binary + one Next.js app + one PostgreSQL database + one S3-compatible
-> bucket. No microservices, no Kubernetes, no Redis.
 
 ## Features
 
@@ -32,15 +29,16 @@ storage — all running from a single Docker Compose stack.
 
 ## Screenshots
 
-> Placeholder — add screenshots of the board, issue drawer, sprint report and
-> wiki here.
-
-```
-docs/screenshots/board.png
-docs/screenshots/issue-drawer.png
-docs/screenshots/sprint-report.png
-docs/screenshots/wiki.png
-```
+<table>
+  <tr>
+    <td width="50%"><b>Board</b><br><img src="docs/screenshots/board.png" alt="Board"></td>
+    <td width="50%"><b>Issue drawer</b><br><img src="docs/screenshots/issue-drawer.png" alt="Issue drawer"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>Sprint report</b><br><img src="docs/screenshots/sprint-report.png" alt="Sprint report"></td>
+    <td width="50%"><b>Wiki</b><br><img src="docs/screenshots/wiki.png" alt="Wiki"></td>
+  </tr>
+</table>
 
 ## Quick start
 
