@@ -33,7 +33,6 @@ export function ConnectProviderDialog({
   const { workspace } = useWorkspace();
   const connect = useConnectProvider(workspace.id);
 
-  const [installId, setInstallId] = React.useState("");
   const [baseUrl, setBaseUrl] = React.useState("https://gitlab.com");
   const [accessToken, setAccessToken] = React.useState("");
 
@@ -45,9 +44,8 @@ export function ConnectProviderDialog({
     connect.mutate(
       {
         provider,
-        installId: isGitHub ? installId.trim() || undefined : undefined,
         baseUrl: isGitHub ? undefined : baseUrl.trim() || undefined,
-        accessToken: isGitHub ? undefined : accessToken.trim() || undefined,
+        accessToken: accessToken.trim() || undefined,
       },
       { onSuccess: () => onOpenChange(false) },
     );
@@ -63,23 +61,26 @@ export function ConnectProviderDialog({
           </DialogTitle>
           <DialogDescription>
             {isGitHub
-              ? "Link a GitHub App installation so pull requests can be matched to issues by key."
+              ? "Link GitHub so pull requests can be matched to issues by key."
               : "Link a GitLab instance so merge requests can be matched to issues by key."}
           </DialogDescription>
         </DialogHeader>
 
         {isGitHub ? (
           <div className="space-y-1.5">
-            <Label htmlFor="github-install-id">Installation ID</Label>
+            <Label htmlFor="github-token">Personal access token</Label>
             <Input
-              id="github-install-id"
-              value={installId}
-              placeholder="12345678"
-              onChange={(event) => setInstallId(event.target.value)}
+              id="github-token"
+              type="password"
+              value={accessToken}
+              autoComplete="new-password"
+              onChange={(event) => setAccessToken(event.target.value)}
             />
             <p className="text-2xs text-muted-foreground">
-              Optional. Leave blank to register the workspace connection first and add
-              the installation ID later.
+              Stored encrypted. Fine-grained tokens need Metadata (read) and Webhooks
+              (read and write); classic tokens need the <code>repo</code> and{" "}
+              <code>admin:repo_hook</code> scopes. Admin access to a repository is
+              required to link it.
             </p>
           </div>
         ) : (
@@ -114,7 +115,10 @@ export function ConnectProviderDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button disabled={connect.isPending} onClick={submit}>
+          <Button
+            disabled={connect.isPending || (isGitHub && !accessToken.trim())}
+            onClick={submit}
+          >
             {connect.isPending ? "Connecting…" : "Connect"}
           </Button>
         </DialogFooter>

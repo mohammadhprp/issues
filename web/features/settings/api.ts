@@ -58,7 +58,7 @@ export async function listIntegrations(
 
 export function connectGitHub(
   workspaceId: ID,
-  input: { install_id?: string },
+  input: { access_token?: string; install_id?: string },
 ): Promise<Integration> {
   return api.post<Integration>(
     `/workspaces/${workspaceId}/integrations/github/connect`,
@@ -86,6 +86,17 @@ export async function listIntegrationRepositories(
     { signal },
   );
   return res.data;
+}
+
+export function syncIntegrationRepositories(
+  workspaceId: ID,
+  integrationId: ID,
+): Promise<IntegrationRepository[]> {
+  return api
+    .post<ListResponse<IntegrationRepository>>(
+      `/workspaces/${workspaceId}/integrations/${integrationId}/repositories/sync`,
+    )
+    .then((res) => res.data);
 }
 
 export function linkRepository(

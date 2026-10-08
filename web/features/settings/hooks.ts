@@ -27,6 +27,7 @@ import {
   linkRepository,
   listIntegrationRepositories,
   listIntegrations,
+  syncIntegrationRepositories,
   sendTestEmail,
   updateNotificationPreference,
   updateSmtp,
@@ -146,12 +147,11 @@ export function useConnectProvider(workspaceId: ID) {
   return useMutation({
     mutationFn: (input: {
       provider: "github" | "gitlab";
-      installId?: string;
       baseUrl?: string;
       accessToken?: string;
     }) => {
       if (input.provider === "github") {
-        return connectGitHub(workspaceId, { install_id: input.installId });
+        return connectGitHub(workspaceId, { access_token: input.accessToken });
       }
       return connectGitLab(workspaceId, {
         base_url: input.baseUrl,
@@ -183,6 +183,23 @@ export function useIntegrationRepositories(
     enabled: Boolean(integrationId),
     staleTime: 30_000,
     retry: false,
+  });
+}
+
+export function useSyncRepositories(workspaceId: ID, integrationId: ID) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => syncIntegrationRepositories(workspaceId, integrationId),
+    onSuccess: (repositories) => {
+      toast.success(`${repositories.length} repositories synced`);
+      queryClient.setQueryData(
+        settingsKeys.repositories(workspaceId, integrationId),
+        repositories,
+      );
+    },
+    onError: (error) => {
+      toast.error(message(error, "Could not sync repositories."));
+    },
   });
 }
 

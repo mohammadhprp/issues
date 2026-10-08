@@ -7,6 +7,7 @@ import {
   GitMerge,
   GitPullRequest,
   Link2,
+  RefreshCw,
   Search,
   TriangleAlert,
 } from "lucide-react";
@@ -32,7 +33,13 @@ import { relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { isWorkspaceAdmin } from "../lib/roles";
-import { useIntegrations, useIntegrationRepositories, useLinkRepository, useWebhookHealth } from "../hooks";
+import {
+  useIntegrationRepositories,
+  useIntegrations,
+  useLinkRepository,
+  useSyncRepositories,
+  useWebhookHealth,
+} from "../hooks";
 import type { Integration, IntegrationProvider, IntegrationRepository } from "../types";
 import { ConnectProviderDialog } from "./connect-provider-dialog";
 
@@ -161,6 +168,7 @@ function RepositoriesStep({
   const { workspace, projects } = useWorkspace();
   const query = useIntegrationRepositories(workspace.id, integration.id);
   const link = useLinkRepository(workspace.id, integration.id);
+  const sync = useSyncRepositories(workspace.id, integration.id);
   const [search, setSearch] = React.useState("");
 
   const repositories = React.useMemo(() => query.data ?? [], [query.data]);
@@ -180,15 +188,29 @@ function RepositoriesStep({
       title="Repositories"
       description={`Choose which ${providerLabel(integration.provider)} repositories link to each project.`}
       action={
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search repositories…"
-            aria-label="Search repositories"
-            className="h-8 w-[200px] pl-8 text-xs"
-          />
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search repositories…"
+              aria-label="Search repositories"
+              className="h-8 w-[200px] pl-8 text-xs"
+            />
+          </div>
+          {canManage ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              disabled={sync.isPending}
+              onClick={() => sync.mutate()}
+            >
+              <RefreshCw className={cn("size-3.5", sync.isPending && "animate-spin")} />
+              Sync
+            </Button>
+          ) : null}
         </div>
       }
       flush
@@ -206,7 +228,7 @@ function RepositoriesStep({
           icon={GitBranch}
           size="sm"
           title="No repositories discovered"
-          description="Grant this installation access to repositories, then reconnect."
+          description="Sync to import the repositories this connection can read."
         />
       ) : filtered.length === 0 ? (
         <EmptyState icon={Search} size="sm" title="No repositories match your search" />
