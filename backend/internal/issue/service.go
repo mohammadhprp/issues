@@ -308,6 +308,11 @@ func (s *Service) CreateIssue(ctx context.Context, projectID, actorID string, in
 		if err := s.repo.CreateIssue(ctx, tx, issue); err != nil {
 			return err
 		}
+		if issue.SprintID != nil {
+			if err := s.repo.SyncSprintMembership(ctx, tx, issue.ID, issue.SprintID); err != nil {
+				return err
+			}
+		}
 		for _, labelID := range in.LabelIDs {
 			if err := s.repo.AddIssueLabel(ctx, tx, issue.ID, labelID); err != nil {
 				return err
@@ -477,6 +482,11 @@ func (s *Service) UpdateIssue(ctx context.Context, issueID, actorID string, in U
 		if len(fields) > 0 {
 			fields["updated_at"] = now
 			if err := s.repo.UpdateIssue(ctx, tx, issue.ID, fields); err != nil {
+				return err
+			}
+		}
+		if _, changed := fields["sprint_id"]; changed {
+			if err := s.repo.SyncSprintMembership(ctx, tx, issue.ID, nilIfEmpty(deref(in.SprintID))); err != nil {
 				return err
 			}
 		}
@@ -802,6 +812,11 @@ func (s *Service) bulkApply(ctx context.Context, tx *gorm.DB, issue *model.Issue
 
 	if op != "delete" {
 		if err := s.repo.UpdateIssue(ctx, tx, issue.ID, fields); err != nil {
+			return err
+		}
+	}
+	if op == "sprint" {
+		if err := s.repo.SyncSprintMembership(ctx, tx, issue.ID, optionalString(value)); err != nil {
 			return err
 		}
 	}

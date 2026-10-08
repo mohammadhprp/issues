@@ -227,15 +227,18 @@ func (r *Repository) SprintCommittedPoints(ctx context.Context, sprintID string)
 	return v, err
 }
 
-// SprintCompletedPoints sums the story points of done issues in the sprint.
+// SprintCompletedPoints sums the story points of issues completed by the end of the
+// sprint (docs/metrics.md). Active sprints count their current done issues.
 func (r *Repository) SprintCompletedPoints(ctx context.Context, sprintID string) (float64, error) {
 	var v float64
 	err := r.db.WithContext(ctx).Raw(`
 		SELECT COALESCE(SUM(i.story_points) FILTER (WHERE ps.category = 'done'), 0)
 		  FROM sprint_issues si
+		  JOIN sprints s ON s.id = si.sprint_id
 		  JOIN issues i ON i.id = si.issue_id AND i.deleted_at IS NULL
 		  JOIN project_statuses ps ON ps.id = i.status_id
-		 WHERE si.sprint_id = ?`, sprintID).Scan(&v).Error
+		 WHERE si.sprint_id = ?
+		   AND (s.completed_at IS NULL OR i.completed_at IS NULL OR i.completed_at <= s.completed_at)`, sprintID).Scan(&v).Error
 	return v, err
 }
 
@@ -278,15 +281,17 @@ func (r *Repository) SprintScopeRemoved(ctx context.Context, sprintID string) (i
 	return n, err
 }
 
-// SprintIssuesCompleted counts done issues in the sprint.
+// SprintIssuesCompleted counts issues completed by the end of the sprint.
 func (r *Repository) SprintIssuesCompleted(ctx context.Context, sprintID string) (int64, error) {
 	var n int64
 	err := r.db.WithContext(ctx).Raw(`
 		SELECT COUNT(*)
 		  FROM sprint_issues si
+		  JOIN sprints s ON s.id = si.sprint_id
 		  JOIN issues i ON i.id = si.issue_id
 		  JOIN project_statuses ps ON ps.id = i.status_id
-		 WHERE si.sprint_id = ? AND ps.category = 'done'`, sprintID).Scan(&n).Error
+		 WHERE si.sprint_id = ? AND ps.category = 'done'
+		   AND (s.completed_at IS NULL OR i.completed_at IS NULL OR i.completed_at <= s.completed_at)`, sprintID).Scan(&n).Error
 	return n, err
 }
 

@@ -49,9 +49,13 @@ const sprintRowSelect = `
 	SELECT s.id, s.project_id, s.name, s.goal, s.start_date, s.end_date, s.status,
 	       s.created_by, s.started_at, s.completed_at, s.created_at, s.updated_at,
 	       COUNT(si.issue_id)                                                       AS issue_count,
-	       COUNT(si.issue_id) FILTER (WHERE ps.category = 'done')                   AS completed_count,
+	       COUNT(si.issue_id) FILTER (WHERE ps.category = 'done'
+	                                  AND (s.completed_at IS NULL OR i.completed_at IS NULL
+	                                       OR i.completed_at <= s.completed_at))    AS completed_count,
 	       COALESCE(SUM(COALESCE(si.committed_points, i.story_points)), 0)          AS story_points_committed,
-	       COALESCE(SUM(i.story_points) FILTER (WHERE ps.category = 'done'), 0)     AS story_points_completed
+	       COALESCE(SUM(i.story_points) FILTER (WHERE ps.category = 'done'
+	                                  AND (s.completed_at IS NULL OR i.completed_at IS NULL
+	                                       OR i.completed_at <= s.completed_at)), 0) AS story_points_completed
 	  FROM sprints s
 	  LEFT JOIN sprint_issues si ON si.sprint_id = s.id
 	  LEFT JOIN issues i ON i.id = si.issue_id AND i.deleted_at IS NULL
@@ -174,8 +178,18 @@ func (r *Repository) IssuesInProject(ctx context.Context, projectID string, issu
 }
 
 // UpsertSprintIssue adds (or refreshes) an issue in a sprint and points the issue at
-// the sprint. addedAfterStart marks scope added after the sprint started.
+// the sprint. Memberships in other open sprints are dropped so an issue never counts
+// in two sprints; completed sprints keep their historical membership. addedAfterStart
+// marks scope added after the sprint started.
 func (r *Repository) UpsertSprintIssue(ctx context.Context, sprintID, issueID string, addedAfterStart bool, committed *float64) error {
+	if err := r.db.WithContext(ctx).Exec(`
+		DELETE FROM sprint_issues si
+		 USING sprints s
+		 WHERE si.sprint_id = s.id AND si.issue_id = ?
+		   AND s.status <> 'completed'
+		   AND si.sprint_id <> ?`, issueID, sprintID).Error; err != nil {
+		return err
+	}
 	err := r.db.WithContext(ctx).Exec(`
 		INSERT INTO sprint_issues
 		    (id, sprint_id, issue_id, added_at, added_after_start, committed_points, created_at, updated_at)
@@ -263,15 +277,17 @@ func (r *Repository) CommittedPoints(ctx context.Context, sprintID string) (floa
 	return v, err
 }
 
-// CompletedPoints sums the story points of done issues in a sprint.
+// CompletedPoints sums the story points of issues completed by the end of the sprint.
 func (r *Repository) CompletedPoints(ctx context.Context, sprintID string) (float64, error) {
 	var v float64
 	err := r.db.WithContext(ctx).Raw(`
 		SELECT COALESCE(SUM(i.story_points) FILTER (WHERE ps.category = 'done'), 0)
 		  FROM sprint_issues si
+		  JOIN sprints s ON s.id = si.sprint_id
 		  JOIN issues i ON i.id = si.issue_id AND i.deleted_at IS NULL
 		  JOIN project_statuses ps ON ps.id = i.status_id
-		 WHERE si.sprint_id = ?`, sprintID).Scan(&v).Error
+		 WHERE si.sprint_id = ?
+		   AND (s.completed_at IS NULL OR i.completed_at IS NULL OR i.completed_at <= s.completed_at)`, sprintID).Scan(&v).Error
 	return v, err
 }
 

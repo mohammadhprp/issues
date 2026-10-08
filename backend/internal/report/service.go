@@ -294,7 +294,7 @@ func (s *Service) WorkspaceOverview(ctx context.Context, workspaceID string) (*W
 	return &WorkspaceOverview{
 		OpenIssues: counts.OpenIssues, CompletedIssues: counts.CompletedIssues,
 		OverdueIssues: counts.OverdueIssues, ActiveSprints: active,
-		StoryPointsCompleted: counts.StoryPointsCompleted, Projects: projects,
+		StoryPointsCompleted: counts.StoryPointsCompleted, Projects: orEmpty(projects),
 	}, nil
 }
 

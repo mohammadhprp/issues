@@ -157,6 +157,33 @@ func (r *Repository) UpdateIssue(ctx context.Context, tx *gorm.DB, id string, fi
 	return tx.WithContext(ctx).Model(&model.Issue{}).Where("id = ?", id).Updates(fields).Error
 }
 
+// SyncSprintMembership keeps sprint_issues in step with issues.sprint_id. It drops the
+// issue from open sprints other than sprintID (all of them when sprintID is nil) and
+// records membership in sprintID, marking it as added after start when that sprint is
+// active. Completed sprints keep their historical membership.
+func (r *Repository) SyncSprintMembership(ctx context.Context, tx *gorm.DB, issueID string, sprintID *string) error {
+	if err := tx.WithContext(ctx).Exec(`
+		DELETE FROM sprint_issues si
+		 USING sprints s
+		 WHERE si.sprint_id = s.id AND si.issue_id = ?
+		   AND s.status <> 'completed'
+		   AND si.sprint_id IS DISTINCT FROM ?::uuid`, issueID, sprintID).Error; err != nil {
+		return err
+	}
+	if sprintID == nil {
+		return nil
+	}
+	return tx.WithContext(ctx).Exec(`
+		INSERT INTO sprint_issues
+		    (id, sprint_id, issue_id, added_at, added_after_start, committed_points, created_at, updated_at)
+		SELECT gen_random_uuid(), s.id, i.id, now(), s.status = 'active',
+		       CASE WHEN s.status = 'active' THEN i.story_points END, now(), now()
+		  FROM sprints s
+		  JOIN issues i ON i.id = ?
+		 WHERE s.id = ? AND s.status <> 'completed'
+		ON CONFLICT (sprint_id, issue_id) DO NOTHING`, issueID, *sprintID).Error
+}
+
 // SoftDeleteIssue archives an issue.
 func (r *Repository) SoftDeleteIssue(ctx context.Context, tx *gorm.DB, id string, at time.Time) error {
 	return tx.WithContext(ctx).Model(&model.Issue{}).Where("id = ?", id).
