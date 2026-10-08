@@ -1,0 +1,2452 @@
+openapi: 3.1.0
+info:
+  title: Issues API
+  version: "1.0.0"
+  description: |
+    REST JSON API for the Issues Agile project-management platform.
+
+    - Base path: `/api/v1`
+    - Auth: signed JWT delivered in the HttpOnly `issues_session` cookie.
+    - Every response carries an `X-Request-ID` header.
+    - Lists use cursor pagination (`limit`, `cursor`) and return
+      `{ "data": [...], "next_cursor": "..."|null }`.
+    - Timestamps are RFC3339 UTC. IDs are UUID strings.
+    - Errors use the canonical envelope:
+      `{ "error": { "code", "message", "request_id" } }`.
+  license:
+    name: See repository
+servers:
+  - url: /api/v1
+    description: API base path (relative to the API host)
+security:
+  - cookieAuth: []
+tags:
+  - name: Auth
+  - name: Workspaces
+  - name: Members
+  - name: Teams
+  - name: Projects
+  - name: Issues
+  - name: Board
+  - name: Sprints
+  - name: Wiki
+  - name: Reports
+  - name: Notifications
+  - name: Integrations
+  - name: Storage
+  - name: SMTP
+  - name: Search
+  - name: Health
+
+paths:
+  # ── Auth ───────────────────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Create an account and start a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, name, password]
+              properties:
+                email: { type: string, format: email }
+                name: { type: string, minLength: 2, maxLength: 80 }
+                password: { type: string, minLength: 8 }
+      responses:
+        "201":
+          description: Account created; session cookie set
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, workspaces]
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+                  workspaces:
+                    type: array
+                    items: { $ref: "#/components/schemas/Workspace" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                remember: { type: boolean, default: true }
+      responses:
+        "200":
+          description: Signed in; session cookie set
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, workspaces]
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+                  workspaces:
+                    type: array
+                    items: { $ref: "#/components/schemas/Workspace" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Invalidate the current session
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Get the current user and their workspaces
+      responses:
+        "200":
+          description: Current session
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, workspaces]
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+                  workspaces:
+                    type: array
+                    items: { $ref: "#/components/schemas/Workspace" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Request a password reset email (always generic)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        "202": { description: Accepted (response is always generic) }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Reset a password using a reset token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { type: string, minLength: 8 }
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  # ── Workspaces ─────────────────────────────────────────────────────────────
+  /workspaces:
+    get:
+      tags: [Workspaces]
+      summary: List workspaces the current user belongs to
+      responses:
+        "200":
+          description: Workspaces
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Workspace" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Workspaces]
+      summary: Create a workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                slug: { type: string }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workspace" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /workspaces/{workspaceId}:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    get:
+      tags: [Workspaces]
+      summary: Get a workspace
+      responses:
+        "200":
+          description: Workspace
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workspace" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Workspaces]
+      summary: Update a workspace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string }
+                icon: { type: string }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workspace" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ── Members ────────────────────────────────────────────────────────────────
+  /workspaces/{workspaceId}/members:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    get:
+      tags: [Members]
+      summary: List workspace members
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Member" }
+  /workspaces/{workspaceId}/members/invite:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    post:
+      tags: [Members]
+      summary: Invite a member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email: { type: string, format: email }
+                role: { $ref: "#/components/schemas/WorkspaceRole" }
+      responses:
+        "201":
+          description: Invited
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Member" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /workspaces/{workspaceId}/members/{memberId}:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+      - $ref: "#/components/parameters/memberId"
+    patch:
+      tags: [Members]
+      summary: Update a member's role
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { $ref: "#/components/schemas/WorkspaceRole" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Member" }
+    delete:
+      tags: [Members]
+      summary: Remove a member
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+
+  # ── Teams ──────────────────────────────────────────────────────────────────
+  /workspaces/{workspaceId}/teams:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    get:
+      tags: [Teams]
+      summary: List teams
+      responses:
+        "200":
+          description: Teams
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Team" }
+    post:
+      tags: [Teams]
+      summary: Create a team
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                key: { type: string }
+                description: { type: string }
+                lead_id: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Team" }
+  /teams/{teamId}:
+    parameters:
+      - $ref: "#/components/parameters/teamId"
+    get:
+      tags: [Teams]
+      summary: Get a team
+      responses:
+        "200":
+          description: Team
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Team" }
+    patch:
+      tags: [Teams]
+      summary: Update a team
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string }
+                icon: { type: string }
+                lead_id: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Team" }
+  /teams/{teamId}/members:
+    parameters:
+      - $ref: "#/components/parameters/teamId"
+    post:
+      tags: [Teams]
+      summary: Add a team member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              properties:
+                user_id: { type: string, format: uuid }
+                role: { type: string, enum: [lead, member] }
+      responses:
+        "201": { description: Added }
+  /teams/{teamId}/members/{memberId}:
+    parameters:
+      - $ref: "#/components/parameters/teamId"
+      - $ref: "#/components/parameters/memberId"
+    delete:
+      tags: [Teams]
+      summary: Remove a team member
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+
+  # ── Projects ───────────────────────────────────────────────────────────────
+  /workspaces/{workspaceId}/projects:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    get:
+      tags: [Projects]
+      summary: List projects in a workspace
+      responses:
+        "200":
+          description: Projects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Project" }
+    post:
+      tags: [Projects]
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, key]
+              properties:
+                name: { type: string }
+                key: { type: string }
+                description: { type: string }
+                icon: { type: string }
+                lead_id: { type: string, format: uuid }
+                product_owner_id: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /projects/{projectId}:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Projects]
+      summary: Get a project
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Projects]
+      summary: Update a project
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string }
+                icon: { type: string }
+                status: { type: string, enum: [active, archived] }
+                lead_id: { type: string, format: uuid }
+                product_owner_id: { type: string, format: uuid }
+                project_manager_id: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+    delete:
+      tags: [Projects]
+      summary: Delete (archive) a project
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /projects/{projectId}/statuses:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Projects]
+      summary: List workflow statuses
+      responses:
+        "200":
+          description: Statuses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Status" }
+    post:
+      tags: [Projects]
+      summary: Create a status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, category]
+              properties:
+                name: { type: string }
+                category: { $ref: "#/components/schemas/StatusCategory" }
+                color: { type: string }
+                position: { type: integer }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+  /projects/{projectId}/statuses/{statusId}:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+      - $ref: "#/components/parameters/statusId"
+    patch:
+      tags: [Projects]
+      summary: Update a status
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                category: { $ref: "#/components/schemas/StatusCategory" }
+                color: { type: string }
+                position: { type: integer }
+                is_terminal: { type: boolean }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+  /projects/{projectId}/labels:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Projects]
+      summary: List labels
+      responses:
+        "200":
+          description: Labels
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Label" }
+    post:
+      tags: [Projects]
+      summary: Create a label
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                color: { type: string }
+                description: { type: string }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Label" }
+  /projects/{projectId}/members:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Projects]
+      summary: List project members
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Member" }
+    post:
+      tags: [Projects]
+      summary: Add a project member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, role]
+              properties:
+                user_id: { type: string, format: uuid }
+                role: { $ref: "#/components/schemas/ProjectRole" }
+      responses:
+        "201": { description: Added }
+
+  # ── Issues ─────────────────────────────────────────────────────────────────
+  /projects/{projectId}/issues:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Issues]
+      summary: List issues in a project
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: priority, in: query, schema: { type: string } }
+        - { name: assignee, in: query, schema: { type: string } }
+        - { name: reporter, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string } }
+        - { name: sprint, in: query, schema: { type: string } }
+        - { name: epic, in: query, schema: { type: string } }
+        - { name: label, in: query, schema: { type: string } }
+        - { name: due, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string } }
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/cursor"
+      responses:
+        "200":
+          description: Cursor page of issues
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuePage"
+    post:
+      tags: [Issues]
+      summary: Create an issue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, type]
+              properties:
+                title: { type: string }
+                description: { type: string }
+                type: { $ref: "#/components/schemas/IssueType" }
+                status_id: { type: string, format: uuid }
+                priority: { $ref: "#/components/schemas/Priority" }
+                assignee_id: { type: string, format: uuid }
+                sprint_id: { type: string, format: uuid }
+                epic_id: { type: string, format: uuid }
+                parent_id: { type: string, format: uuid }
+                story_points: { type: number }
+                due_date: { type: string, format: date-time }
+                label_ids:
+                  type: array
+                  items: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Issue" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /issues/{issueId}:
+    parameters:
+      - $ref: "#/components/parameters/issueId"
+    get:
+      tags: [Issues]
+      summary: Get an issue by UUID or key (e.g. ENG-123)
+      responses:
+        "200":
+          description: Issue detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Issue" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Issues]
+      summary: Update an issue
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                description: { type: string }
+                type: { $ref: "#/components/schemas/IssueType" }
+                status_id: { type: string, format: uuid }
+                priority: { $ref: "#/components/schemas/Priority" }
+                assignee_id:
+                  oneOf:
+                    - { type: string, format: uuid }
+                    - { type: "null" }
+                sprint_id:
+                  oneOf:
+                    - { type: string, format: uuid }
+                    - { type: "null" }
+                epic_id:
+                  oneOf:
+                    - { type: string, format: uuid }
+                    - { type: "null" }
+                story_points: { type: number }
+                due_date: { type: string, format: date-time }
+                label_ids:
+                  type: array
+                  items: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Issue" }
+    delete:
+      tags: [Issues]
+      summary: Soft-delete (archive) an issue
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /issues/{issueId}/activity:
+    parameters:
+      - $ref: "#/components/parameters/issueId"
+    get:
+      tags: [Issues]
+      summary: Activity timeline for an issue
+      responses:
+        "200":
+          description: Activity events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ActivityEvent" }
+  /issues/{issueId}/comments:
+    parameters:
+      - $ref: "#/components/parameters/issueId"
+    get:
+      tags: [Issues]
+      summary: List comments
+      responses:
+        "200":
+          description: Comments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/IssueComment" }
+    post:
+      tags: [Issues]
+      summary: Add a comment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssueComment" }
+  /issues/{issueId}/comments/{commentId}:
+    parameters:
+      - $ref: "#/components/parameters/issueId"
+      - $ref: "#/components/parameters/commentId"
+    patch:
+      tags: [Issues]
+      summary: Edit your comment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssueComment" }
+    delete:
+      tags: [Issues]
+      summary: Delete your comment
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /issues/{issueId}/links:
+    parameters:
+      - $ref: "#/components/parameters/issueId"
+    post:
+      tags: [Issues]
+      summary: Link another issue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [linked_issue_id, relation]
+              properties:
+                linked_issue_id: { type: string }
+                relation: { $ref: "#/components/schemas/IssueRelation" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssueLink" }
+  /issues/{issueId}/links/{linkId}:
+    parameters:
+      - $ref: "#/components/parameters/issueId"
+      - $ref: "#/components/parameters/linkId"
+    delete:
+      tags: [Issues]
+      summary: Remove an issue link
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /issues/{issueId}/attachments:
+    parameters:
+      - $ref: "#/components/parameters/issueId"
+    post:
+      tags: [Issues]
+      summary: Attach an uploaded file to an issue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file_id]
+              properties:
+                file_id: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Attached
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Attachment" }
+  /issues/{issueId}/code-links:
+    parameters:
+      - $ref: "#/components/parameters/issueId"
+    get:
+      tags: [Issues]
+      summary: List linked pull requests / merge requests
+      responses:
+        "200":
+          description: Code links
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CodeLink" }
+  /issues/bulk:
+    post:
+      tags: [Issues]
+      summary: Apply a bulk operation to issues
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [issue_ids, op]
+              properties:
+                issue_ids:
+                  type: array
+                  items: { type: string }
+                op:
+                  type: string
+                  enum: [status, priority, assign, label, sprint, delete]
+                value: {}
+      responses:
+        "200": { description: Bulk operation applied }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  # ── Board ──────────────────────────────────────────────────────────────────
+  /projects/{projectId}/board:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Board]
+      summary: Get the board grouped by status
+      responses:
+        "200":
+          description: Board data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [statuses, issues]
+                properties:
+                  statuses:
+                    type: array
+                    items: { $ref: "#/components/schemas/Status" }
+                  issues:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items: { $ref: "#/components/schemas/IssueSummary" }
+  /issues/{issueId}/status:
+    parameters:
+      - $ref: "#/components/parameters/issueId"
+    patch:
+      tags: [Board]
+      summary: Change an issue's status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status_id]
+              properties:
+                status_id: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssueSummary" }
+  /issues/{issueId}/position:
+    parameters:
+      - $ref: "#/components/parameters/issueId"
+    patch:
+      tags: [Board]
+      summary: Reorder an issue within a column
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status_id]
+              properties:
+                status_id: { type: string, format: uuid }
+                before_id: { type: string, format: uuid }
+                after_id: { type: string, format: uuid }
+      responses:
+        "200": { description: Reordered }
+
+  # ── Sprints ────────────────────────────────────────────────────────────────
+  /projects/{projectId}/sprints:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Sprints]
+      summary: List sprints
+      responses:
+        "200":
+          description: Sprints
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Sprint" }
+    post:
+      tags: [Sprints]
+      summary: Create a sprint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                goal: { type: string }
+                start_date: { type: string, format: date-time }
+                end_date: { type: string, format: date-time }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sprint" }
+  /sprints/{sprintId}:
+    parameters:
+      - $ref: "#/components/parameters/sprintId"
+    get:
+      tags: [Sprints]
+      summary: Get a sprint
+      responses:
+        "200":
+          description: Sprint
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sprint" }
+    patch:
+      tags: [Sprints]
+      summary: Update a sprint
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                goal: { type: string }
+                start_date: { type: string, format: date-time }
+                end_date: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sprint" }
+  /sprints/{sprintId}/start:
+    parameters:
+      - $ref: "#/components/parameters/sprintId"
+    post:
+      tags: [Sprints]
+      summary: Start a sprint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start_date, end_date]
+              properties:
+                start_date: { type: string, format: date-time }
+                end_date: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Started
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sprint" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /sprints/{sprintId}/complete:
+    parameters:
+      - $ref: "#/components/parameters/sprintId"
+    post:
+      tags: [Sprints]
+      summary: Complete a sprint and move unfinished issues
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [move_unfinished_to]
+              properties:
+                move_unfinished_to:
+                  type: string
+                  description: 'backlog | next_sprint | sprint:<id>'
+      responses:
+        "200":
+          description: Completed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sprint" }
+  /sprints/{sprintId}/issues:
+    parameters:
+      - $ref: "#/components/parameters/sprintId"
+    post:
+      tags: [Sprints]
+      summary: Add issues to a sprint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [issue_ids]
+              properties:
+                issue_ids:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200": { description: Issues added }
+  /sprints/{sprintId}/issues/{issueId}:
+    parameters:
+      - $ref: "#/components/parameters/sprintId"
+      - $ref: "#/components/parameters/issueId"
+    delete:
+      tags: [Sprints]
+      summary: Remove an issue from a sprint
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /sprints/{sprintId}/burndown:
+    parameters:
+      - $ref: "#/components/parameters/sprintId"
+    get:
+      tags: [Sprints]
+      summary: Burndown data for a sprint
+      responses:
+        "200":
+          description: Burndown
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  points:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date: { type: string, format: date }
+                        remaining: { type: number }
+                        completed: { type: number }
+                        ideal: { type: number }
+
+  # ── Wiki ───────────────────────────────────────────────────────────────────
+  /projects/{projectId}/wiki/pages:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Wiki]
+      summary: Get the project wiki page tree
+      responses:
+        "200":
+          description: Page tree
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/WikiPageSummary" }
+    post:
+      tags: [Wiki]
+      summary: Create a wiki page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+                parent_id: { type: string, format: uuid }
+                icon: { type: string }
+                body: { type: string }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WikiPage" }
+  /workspaces/{workspaceId}/wiki/pages:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    get:
+      tags: [Wiki]
+      summary: Get the workspace-root wiki page tree
+      responses:
+        "200":
+          description: Page tree
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/WikiPageSummary" }
+    post:
+      tags: [Wiki]
+      summary: Create a workspace wiki page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+                parent_id: { type: string, format: uuid }
+                icon: { type: string }
+                body: { type: string }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WikiPage" }
+  /wiki/pages/{pageId}:
+    parameters:
+      - $ref: "#/components/parameters/pageId"
+    get:
+      tags: [Wiki]
+      summary: Get a wiki page
+      responses:
+        "200":
+          description: Page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WikiPage" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Wiki]
+      summary: Update a wiki page
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                body: { type: string }
+                icon: { type: string }
+                parent_id:
+                  oneOf:
+                    - { type: string, format: uuid }
+                    - { type: "null" }
+                is_published: { type: boolean }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WikiPage" }
+    delete:
+      tags: [Wiki]
+      summary: Delete a wiki page
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /search/wiki:
+    get:
+      tags: [Wiki]
+      summary: Search wiki pages
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Matching pages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/WikiPageSummary" }
+
+  # ── Reports ────────────────────────────────────────────────────────────────
+  /projects/{projectId}/reports/overview:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Reports]
+      summary: Project overview report (or CSV export)
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
+      responses:
+        "200":
+          description: Report data (JSON) or CSV when `format=csv`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectReport" }
+            text/csv:
+              schema: { type: string }
+  /projects/{projectId}/reports/sprints/{sprintId}:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+      - $ref: "#/components/parameters/sprintId"
+    get:
+      tags: [Reports]
+      summary: Sprint report
+      responses:
+        "200":
+          description: Sprint report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SprintReport" }
+  /projects/{projectId}/reports/team:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Reports]
+      summary: Team report
+      responses:
+        "200":
+          description: Team report
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /projects/{projectId}/reports/epics:
+    parameters:
+      - $ref: "#/components/parameters/projectId"
+    get:
+      tags: [Reports]
+      summary: Epic report
+      responses:
+        "200":
+          description: Epic report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  epics:
+                    type: array
+                    items: { $ref: "#/components/schemas/EpicProgress" }
+  /workspaces/{workspaceId}/reports/overview:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    get:
+      tags: [Reports]
+      summary: Workspace overview report
+      responses:
+        "200":
+          description: Workspace report
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  # ── Notifications ──────────────────────────────────────────────────────────
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List notifications
+      parameters:
+        - { name: unread, in: query, schema: { type: boolean } }
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/cursor"
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Notification" }
+                  next_cursor:
+                    oneOf:
+                      - { type: string }
+                      - { type: "null" }
+  /notifications/{id}/read:
+    parameters:
+      - $ref: "#/components/parameters/notificationId"
+    post:
+      tags: [Notifications]
+      summary: Mark a notification as read
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Mark all notifications as read
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /notification-preferences:
+    get:
+      tags: [Notifications]
+      summary: Get notification preferences
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/NotificationPreference" }
+    patch:
+      tags: [Notifications]
+      summary: Update a notification preference
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_type]
+              properties:
+                event_type: { type: string }
+                in_app: { type: boolean }
+                email: { type: boolean }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPreference" }
+
+  # ── Integrations ───────────────────────────────────────────────────────────
+  /workspaces/{workspaceId}/integrations:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    get:
+      tags: [Integrations]
+      summary: List connected integrations
+      responses:
+        "200":
+          description: Integrations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Integration" }
+  /workspaces/{workspaceId}/integrations/github/connect:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    post:
+      tags: [Integrations]
+      summary: Start a GitHub App connection
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                install_id: { type: string }
+      responses:
+        "200":
+          description: Connection started
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Integration" }
+  /workspaces/{workspaceId}/integrations/gitlab/connect:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    post:
+      tags: [Integrations]
+      summary: Connect GitLab (OAuth or access token)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                base_url: { type: string }
+                access_token: { type: string }
+      responses:
+        "200":
+          description: Connection started
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Integration" }
+  /integrations/github/callback:
+    get:
+      tags: [Integrations]
+      summary: GitHub OAuth/installation callback
+      security: []
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: installation_id, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+      responses:
+        "302": { description: Redirect back to the web app }
+  /integrations/gitlab/callback:
+    get:
+      tags: [Integrations]
+      summary: GitLab OAuth callback
+      security: []
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+      responses:
+        "302": { description: Redirect back to the web app }
+  /workspaces/{workspaceId}/integrations/{integrationId}/repositories:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+      - $ref: "#/components/parameters/integrationId"
+    get:
+      tags: [Integrations]
+      summary: List discoverable repositories
+      responses:
+        "200":
+          description: Repositories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ExternalRepository" }
+  /workspaces/{workspaceId}/integrations/{integrationId}/repositories/{repoId}/link:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+      - $ref: "#/components/parameters/integrationId"
+      - $ref: "#/components/parameters/repoId"
+    post:
+      tags: [Integrations]
+      summary: Link a repository to a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id]
+              properties:
+                project_id: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Linked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExternalRepository" }
+  /workspaces/{workspaceId}/integrations/{integrationId}/webhooks:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+      - $ref: "#/components/parameters/integrationId"
+    get:
+      tags: [Integrations]
+      summary: Webhook health
+      responses:
+        "200":
+          description: Webhook health summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connected: { type: boolean }
+                  last_event_at: { type: string, format: date-time }
+                  last_success_at: { type: string, format: date-time }
+                  last_error: { type: string }
+  /integrations/github/webhook:
+    post:
+      tags: [Integrations]
+      summary: GitHub webhook receiver (signature verified)
+      security: []
+      parameters:
+        - { name: X-Hub-Signature-256, in: header, schema: { type: string } }
+        - { name: X-GitHub-Event, in: header, schema: { type: string } }
+        - { name: X-GitHub-Delivery, in: header, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "202": { description: Accepted; processed asynchronously }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /integrations/gitlab/webhook:
+    post:
+      tags: [Integrations]
+      summary: GitLab webhook receiver (token verified)
+      security: []
+      parameters:
+        - { name: X-Gitlab-Token, in: header, schema: { type: string } }
+        - { name: X-Gitlab-Event, in: header, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "202": { description: Accepted; processed asynchronously }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /integrations/webhooks/{deliveryId}/replay:
+    parameters:
+      - $ref: "#/components/parameters/deliveryId"
+    post:
+      tags: [Integrations]
+      summary: Replay a stored webhook delivery
+      responses:
+        "202": { description: Replay queued }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ── Storage ────────────────────────────────────────────────────────────────
+  /storage/presign:
+    post:
+      tags: [Storage]
+      summary: Request a presigned upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, mime_type, size, entity_type, entity_id, workspace_id]
+              properties:
+                filename: { type: string }
+                mime_type: { type: string }
+                size: { type: integer }
+                entity_type: { type: string }
+                entity_id: { type: string }
+                project_id: { type: string, format: uuid }
+                workspace_id: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Presigned upload details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [upload_url, object_key, file_id]
+                properties:
+                  upload_url: { type: string, format: uri }
+                  object_key: { type: string }
+                  file_id: { type: string, format: uuid }
+                  headers:
+                    type: object
+                    additionalProperties: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /storage/complete:
+    post:
+      tags: [Storage]
+      summary: Confirm an upload and store file metadata
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file_id]
+              properties:
+                file_id: { type: string, format: uuid }
+      responses:
+        "200":
+          description: File metadata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/File" }
+  /files/{fileId}/download:
+    parameters:
+      - $ref: "#/components/parameters/fileId"
+    get:
+      tags: [Storage]
+      summary: Redirect to a presigned download URL
+      responses:
+        "302": { description: Redirect to S3/MinIO }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ── SMTP ───────────────────────────────────────────────────────────────────
+  /workspaces/{workspaceId}/smtp:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    get:
+      tags: [SMTP]
+      summary: Get SMTP settings (no password)
+      responses:
+        "200":
+          description: SMTP settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SMTPSettings" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [SMTP]
+      summary: Update SMTP settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SMTPSettings" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SMTPSettings" }
+  /workspaces/{workspaceId}/smtp/test:
+    parameters:
+      - $ref: "#/components/parameters/workspaceId"
+    post:
+      tags: [SMTP]
+      summary: Send a test email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to]
+              properties:
+                to: { type: string, format: email }
+      responses:
+        "202": { description: Test email queued }
+
+  # ── Search ─────────────────────────────────────────────────────────────────
+  /search:
+    get:
+      tags: [Search]
+      summary: Global search across issues, projects, teams and wiki
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+        - name: types
+          in: query
+          schema: { type: string }
+          description: Comma-separated subset of issue,project,team,wiki
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/SearchResult" }
+
+  # ── Health ─────────────────────────────────────────────────────────────────
+  /healthz:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      security: []
+      responses:
+        "200":
+          description: Process alive
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: ok }
+  /readyz:
+    get:
+      tags: [Health]
+      summary: Readiness probe (checks dependencies)
+      security: []
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: ok }
+                  checks:
+                    type: object
+                    properties:
+                      db: { type: boolean }
+                      s3: { type: boolean }
+        "503":
+          description: Not ready
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: issues_session
+      description: Signed JWT session cookie set by `/auth/login` or `/auth/register`.
+
+  parameters:
+    workspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    memberId:
+      name: memberId
+      in: path
+      required: true
+      schema: { type: string }
+    teamId:
+      name: teamId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    projectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    statusId:
+      name: statusId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    issueId:
+      name: issueId
+      in: path
+      required: true
+      description: Issue UUID or key (e.g. `ENG-123`).
+      schema: { type: string }
+    commentId:
+      name: commentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    linkId:
+      name: linkId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    sprintId:
+      name: sprintId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    pageId:
+      name: pageId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    integrationId:
+      name: integrationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    repoId:
+      name: repoId
+      in: path
+      required: true
+      schema: { type: string }
+    deliveryId:
+      name: deliveryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    fileId:
+      name: fileId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    notificationId:
+      name: notificationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+
+  responses:
+    NoContent:
+      description: No content
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Authentication required or invalid
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: Not permitted
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: Conflicting state
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooManyRequests:
+      description: Rate limited
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            request_id: { type: string }
+    User:
+      type: object
+      required: [id, email, name]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        name: { type: string }
+        avatar_url:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        timezone: { type: string }
+        created_at: { type: string, format: date-time }
+    Workspace:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        description:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        icon:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        owner_id: { type: string, format: uuid }
+        role: { $ref: "#/components/schemas/WorkspaceRole" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Member:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        name: { type: string }
+        avatar_url:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        role: { type: string }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+    Team:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        workspace_id: { type: string, format: uuid }
+        name: { type: string }
+        key:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        description:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        icon:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        lead_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        member_count: { type: integer }
+        created_at: { type: string, format: date-time }
+    Project:
+      type: object
+      required: [id, workspace_id, name, key]
+      properties:
+        id: { type: string, format: uuid }
+        workspace_id: { type: string, format: uuid }
+        name: { type: string }
+        key: { type: string }
+        description:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        icon:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        lead_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        product_owner_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        project_manager_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        status: { type: string }
+        issue_count: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Status:
+      type: object
+      required: [id, project_id, name, category]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        name: { type: string }
+        category: { $ref: "#/components/schemas/StatusCategory" }
+        color: { type: string }
+        position: { type: integer }
+        is_default: { type: boolean }
+        is_terminal: { type: boolean }
+    Label:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        name: { type: string }
+        color: { type: string }
+        description:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+    Sprint:
+      type: object
+      required: [id, project_id, name, status]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        name: { type: string }
+        goal:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        start_date:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        end_date:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        status: { type: string, enum: [planned, active, completed] }
+        created_by:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        started_at:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        completed_at:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        issue_count: { type: integer }
+        completed_count: { type: integer }
+        story_points_committed: { type: number }
+        story_points_completed: { type: number }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    IssueSummary:
+      type: object
+      required: [id, key, number, project_id, title, type, status, priority]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, examples: ["ENG-123"] }
+        number: { type: integer }
+        project_id: { type: string, format: uuid }
+        title: { type: string }
+        type: { $ref: "#/components/schemas/IssueType" }
+        status: { $ref: "#/components/schemas/Status" }
+        priority: { $ref: "#/components/schemas/Priority" }
+        assignee:
+          oneOf:
+            - { $ref: "#/components/schemas/User" }
+            - { type: "null" }
+        reporter:
+          oneOf:
+            - { $ref: "#/components/schemas/User" }
+            - { type: "null" }
+        sprint_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        epic_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        parent_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        story_points:
+          oneOf:
+            - { type: number }
+            - { type: "null" }
+        due_date:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        labels:
+          type: array
+          items: { $ref: "#/components/schemas/Label" }
+        subtask_total: { type: integer }
+        subtask_done: { type: integer }
+        code_links_count: { type: integer }
+        completed_at:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Issue:
+      allOf:
+        - $ref: "#/components/schemas/IssueSummary"
+        - type: object
+          properties:
+            description:
+              oneOf:
+                - { type: string }
+                - { type: "null" }
+            environment:
+              oneOf:
+                - { type: string }
+                - { type: "null" }
+            start_date:
+              oneOf:
+                - { type: string, format: date-time }
+                - { type: "null" }
+            estimate:
+              oneOf:
+                - { type: number }
+                - { type: "null" }
+            watchers:
+              type: array
+              items: { $ref: "#/components/schemas/User" }
+            links:
+              type: array
+              items: { $ref: "#/components/schemas/IssueLink" }
+            attachments:
+              type: array
+              items: { $ref: "#/components/schemas/Attachment" }
+            code_links:
+              type: array
+              items: { $ref: "#/components/schemas/CodeLink" }
+    IssueComment:
+      type: object
+      required: [id, issue_id, body]
+      properties:
+        id: { type: string, format: uuid }
+        issue_id: { type: string, format: uuid }
+        author: { $ref: "#/components/schemas/User" }
+        body: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        edited: { type: boolean }
+    IssueLink:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        relation: { $ref: "#/components/schemas/IssueRelation" }
+        issue: { $ref: "#/components/schemas/IssueSummary" }
+    Attachment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        filename: { type: string }
+        mime_type: { type: string }
+        size_bytes: { type: integer }
+        url: { type: string, format: uri }
+        uploaded_by: { $ref: "#/components/schemas/User" }
+        created_at: { type: string, format: date-time }
+    File:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        object_key: { type: string }
+        filename: { type: string }
+        mime_type: { type: string }
+        size_bytes: { type: integer }
+        created_at: { type: string, format: date-time }
+    CodeLink:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        provider: { type: string, enum: [github, gitlab] }
+        kind: { type: string, enum: [pull_request, merge_request] }
+        state: { type: string, enum: [draft, open, merged, closed] }
+        is_draft: { type: boolean }
+        number: { type: integer }
+        title: { type: string }
+        url: { type: string, format: uri }
+        author_name: { type: string }
+        author_avatar:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        source_branch: { type: string }
+        base_branch: { type: string }
+        repository: { type: string }
+        opened_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        merged_at:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        closed_at:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+    WikiPageSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        workspace_id: { type: string, format: uuid }
+        project_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        title: { type: string }
+        icon:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        parent_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        position: { type: number }
+        is_published: { type: boolean }
+        author:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            avatar_url:
+              oneOf:
+                - { type: string }
+                - { type: "null" }
+        updated_at: { type: string, format: date-time }
+    WikiPage:
+      allOf:
+        - $ref: "#/components/schemas/WikiPageSummary"
+        - type: object
+          properties:
+            body: { type: string }
+            last_editor: { $ref: "#/components/schemas/User" }
+            children:
+              type: array
+              items: { $ref: "#/components/schemas/WikiPageSummary" }
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        title: { type: string }
+        body: { type: string }
+        entity_type: { type: string }
+        entity_id: { type: string }
+        actor:
+          oneOf:
+            - { $ref: "#/components/schemas/User" }
+            - { type: "null" }
+        read_at:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        created_at: { type: string, format: date-time }
+    NotificationPreference:
+      type: object
+      properties:
+        event_type: { type: string }
+        in_app: { type: boolean }
+        email: { type: boolean }
+    ActivityEvent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        event_type: { type: string }
+        field:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        old_value:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        new_value:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        metadata: {}
+        actor:
+          oneOf:
+            - { $ref: "#/components/schemas/User" }
+            - { type: "null" }
+        issue_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        created_at: { type: string, format: date-time }
+    Integration:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        provider: { type: string, enum: [github, gitlab] }
+        status: { type: string }
+        install_id:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+        created_at: { type: string, format: date-time }
+    ExternalRepository:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        provider: { type: string }
+        external_id: { type: string }
+        full_name: { type: string }
+        default_branch: { type: string }
+        project_id:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+    SMTPSettings:
+      type: object
+      properties:
+        host: { type: string }
+        port: { type: integer }
+        username: { type: string }
+        password: { type: string, writeOnly: true }
+        from_email: { type: string, format: email }
+        from_name: { type: string }
+        reply_to: { type: string, format: email }
+        tls: { type: string }
+        configured: { type: boolean, readOnly: true }
+    SearchResult:
+      type: object
+      properties:
+        type: { type: string, enum: [issue, project, team, wiki] }
+        id: { type: string }
+        title: { type: string }
+        url: { type: string }
+    IssuePage:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/IssueSummary" }
+        next_cursor:
+          oneOf:
+            - { type: string }
+            - { type: "null" }
+    ProjectReport:
+      type: object
+      properties:
+        open_issues: { type: integer }
+        completed_issues: { type: integer }
+        overdue_issues: { type: integer }
+        active_sprint:
+          oneOf:
+            - { $ref: "#/components/schemas/Sprint" }
+            - { type: "null" }
+        story_points_completed: { type: number }
+        avg_cycle_time_hours:
+          oneOf:
+            - { type: number }
+            - { type: "null" }
+        by_status:
+          type: array
+          items: { $ref: "#/components/schemas/MetricBucket" }
+        by_priority:
+          type: array
+          items: { $ref: "#/components/schemas/MetricBucket" }
+        by_type:
+          type: array
+          items: { $ref: "#/components/schemas/MetricBucket" }
+        by_assignee:
+          type: array
+          items: { $ref: "#/components/schemas/MetricBucket" }
+        epics:
+          type: array
+          items: { $ref: "#/components/schemas/EpicProgress" }
+    SprintReport:
+      allOf:
+        - $ref: "#/components/schemas/ProjectReport"
+        - type: object
+          properties:
+            committed_points: { type: number }
+            completed_points: { type: number }
+            carried_over: { type: integer }
+            scope_added: { type: number }
+            scope_removed: { type: number }
+            burndown:
+              type: array
+              items:
+                type: object
+                properties:
+                  date: { type: string, format: date }
+                  remaining: { type: number }
+                  completed: { type: number }
+                  ideal: { type: number }
+    EpicProgress:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
+        title: { type: string }
+        progress: { type: number }
+        open: { type: integer }
+        closed: { type: integer }
+    MetricBucket:
+      type: object
+      properties:
+        key: { type: string }
+        label: { type: string }
+        count: { type: integer }
+    WorkspaceRole:
+      type: string
+      enum: [owner, admin, member]
+    ProjectRole:
+      type: string
+      enum: [admin, manager, product_owner, member]
+    IssueType:
+      type: string
+      enum: [epic, story, task, bug, subtask]
+    Priority:
+      type: string
+      enum: [urgent, high, medium, low, none]
+    StatusCategory:
+      type: string
+      enum: [backlog, todo, in_progress, review, done, canceled]
+    IssueRelation:
+      type: string
+      enum: [blocks, blocked_by, relates_to, duplicates, duplicated_by, parent, child]

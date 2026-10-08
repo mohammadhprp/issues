@@ -1,0 +1,33 @@
+# Issues — Caddy edge (optional, production).
+#
+# Automatic HTTPS and a simple two-upstream split: /api and health endpoints go
+# to the Go API, everything else to Next.js.
+#
+# Enable with:
+#   docker compose -f deploy/compose/docker-compose.prod.yml --profile caddy up -d
+#
+# Set APP_DOMAIN (and ACME_EMAIL for public certificates) in the environment.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN:localhost} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle /healthz {
+		reverse_proxy api:8080
+	}
+
+	handle /readyz {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}
