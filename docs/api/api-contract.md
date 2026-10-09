@@ -17,7 +17,7 @@ Base path: `/api/v1`. REST JSON. Cookie session auth (`issues_session`, HttpOnly
 
 ```jsonc
 // User
-{ "id","email","name","avatar_url","timezone","created_at" }
+{ "id","email","name","avatar_url","timezone","is_super_admin","created_at" }
 // Workspace
 { "id","name","slug","description","icon","owner_id","role","created_at","updated_at" }
 // Member
@@ -74,8 +74,44 @@ Base path: `/api/v1`. REST JSON. Cookie session auth (`issues_session`, HttpOnly
 | POST | `/auth/login` | `{email,password,remember?}` | `{user}` + session cookie |
 | POST | `/auth/logout` | – | `204` |
 | GET | `/auth/me` | – | `{user, workspaces:[Workspace]}` |
+| GET | `/auth/config` | – | `{registration_enabled, workspace_creation_enabled}` (public) |
 | POST | `/auth/forgot-password` | `{email}` | `202` (always generic) |
 | POST | `/auth/reset-password` | `{token,password}` | `204` |
+
+`POST /auth/register` returns `403 registration_disabled` when a super admin has
+turned registration off. `POST /workspaces` returns `403
+workspace_creation_disabled` when workspace creation is off and the caller is not
+a super admin.
+
+## Super admin (god mode)
+
+All routes require an authenticated user with `is_super_admin: true`; anyone else
+gets `403 forbidden`. Super admins are seeded from the `SUPER_ADMIN_EMAILS` env
+var (see `docs/development/setup.md`).
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/admin/settings` | – | `{registration_enabled, workspace_creation_enabled}` |
+| PATCH | `/admin/settings` | `{registration_enabled?, workspace_creation_enabled?}` | settings object |
+| GET | `/admin/stats` | – | `{users, active_users, super_admins, workspaces}` |
+| GET | `/admin/users?q=&limit=&cursor=` | – | `{data:[AdminUser], next_cursor}` |
+| PATCH | `/admin/users/:userId` | `{is_active?, is_super_admin?}` | AdminUser |
+| GET | `/admin/workspaces?q=&limit=&cursor=` | – | `{data:[AdminWorkspace], next_cursor}` |
+| GET | `/admin/workspaces/:workspaceId` | – | workspace + `members:[Member]` |
+| DELETE | `/admin/workspaces/:workspaceId` | – | `204` |
+| DELETE | `/admin/workspaces/:workspaceId/members/:userId` | – | `204` |
+
+```jsonc
+// AdminUser
+{ "id","email","name","is_active","is_super_admin","workspace_count","created_at" }
+// AdminWorkspace
+{ "id","name","slug","icon","owner":{"id","email","name"}|null,"member_count","created_at" }
+```
+
+Guard rails: a super admin cannot deactivate or demote themselves
+(`cannot_modify_self`), the last active super admin cannot be demoted or
+deactivated (`last_super_admin`), and the last workspace owner cannot be removed
+(`last_owner`). Deactivating a user revokes all of their sessions immediately.
 
 ## Workspaces / members / teams / projects
 

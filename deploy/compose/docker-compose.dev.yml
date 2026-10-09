@@ -92,6 +92,9 @@ services:
       WORKER_ENABLED: "true"
       LOG_LEVEL: ${LOG_LEVEL:-debug}
       GORM_DEBUG: ${GORM_DEBUG:-false}
+      SUPER_ADMIN_EMAILS: ${SUPER_ADMIN_EMAILS:-}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      ALLOW_WORKSPACE_CREATION: ${ALLOW_WORKSPACE_CREATION:-true}
     ports:
       - "${API_PORT:-8080}:8080"
     # Rebuild the API image when backend sources change (Compose watch).

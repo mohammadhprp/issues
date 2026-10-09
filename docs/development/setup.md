@@ -154,6 +154,19 @@ Copy `.env.example` to `.env` and adjust. The backend reads these via
 | `SESSION_TTL` | `720h` | Session lifetime |
 | `ENCRYPTION_KEY` | insecure dev value | 32-byte key for encrypting SMTP/OAuth secrets at rest |
 
+### Platform / super admin
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SUPER_ADMIN_EMAILS` | unset | Comma-separated emails granted super-admin (god mode) access. Applied on startup; removing an email does **not** demote the account (change it from the admin console instead). |
+| `ALLOW_REGISTRATION` | `true` | Initial value of the "allow new user registration" switch. |
+| `ALLOW_WORKSPACE_CREATION` | `true` | Initial value of the "allow users to create workspaces" switch. Super admins may always create workspaces. |
+
+The last two are only **defaults**: once a super admin changes a switch in the
+admin console (`/admin` → Settings) the stored value wins over the environment.
+A super admin can toggle both switches, search users and workspaces, activate or
+deactivate accounts, grant/revoke admin access, and delete workspaces.
+
 ### Object storage
 
 | Variable | Default | Purpose |
