@@ -15,8 +15,8 @@ import {
   getWorkspaceReportOverview,
   listReportSprints,
   type ReportRange,
-} from "./api";
-import { defaultCustomRange, rangeCacheKey, rangeFromParams, rangeQuery } from "./lib";
+} from "../api";
+import { defaultCustomRange, rangeCacheKey, rangeFromParams, rangeQuery } from "../lib";
 
 /**
  * Query keys owned by the reports feature. Kept local (rather than in the shared

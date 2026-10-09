@@ -1,7 +1,7 @@
-export { IssuesView, type IssuesViewProps } from "./IssuesView";
-export { IssuesFallback } from "./IssuesFallback";
-export { CreateIssueProvider, useCreateIssueContext } from "./CreateIssueProvider";
-export { IssueDrawer, type IssueDrawerProps } from "./IssueDrawer";
+export { IssuesView, type IssuesViewProps } from "./components/IssuesView";
+export { IssuesFallback } from "./components/IssuesFallback";
+export { CreateIssueProvider, useCreateIssueContext } from "./components/CreateIssueProvider";
+export { IssueDrawer, type IssueDrawerProps } from "./components/IssueDrawer";
 export type {
   IssueFilterState,
   IssueViewMode,

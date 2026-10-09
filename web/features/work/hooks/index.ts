@@ -6,14 +6,14 @@ import * as React from "react";
 
 import type { IssueType, Priority, Project } from "@/types";
 
-import { listProjectIssues } from "./api";
+import { listProjectIssues } from "../api";
 import {
   annotateIssues,
   buildProjectFilters,
   dedupeIssues,
   isOpen,
   sortIssues,
-} from "./lib";
+} from "../lib";
 import {
   DEFAULT_WORK_TAB,
   DEFAULT_WORK_VIEW,
@@ -22,7 +22,7 @@ import {
   type WorkUrlState,
   type WorkViewMode,
   type WorkspaceIssue,
-} from "./types";
+} from "../types";
 
 const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low"];
 const TYPES: IssueType[] = ["epic", "story", "task", "bug", "subtask"];

@@ -11,7 +11,7 @@ import { RoleGate } from "@/components/settings/role-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 
 import { AdminSearchInput } from "./admin-search-input";
 import { AdminTable, type AdminTableColumn } from "./admin-table";

@@ -6,8 +6,8 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import type { UploadedFile, WikiScope } from "./api";
-import { useAttachmentUpload } from "./hooks/use-attachment-upload";
+import type { UploadedFile, WikiScope } from "../api";
+import { useAttachmentUpload } from "../hooks/use-attachment-upload";
 
 export interface AttachmentUploadHandle {
   open: () => void;

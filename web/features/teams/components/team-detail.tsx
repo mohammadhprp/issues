@@ -28,7 +28,7 @@ import { toast } from "@/components/ui/toast";
 import { isWorkspaceAdmin } from "@/features/settings/lib/roles";
 
 import { useTeam, useTeamMembers } from "../hooks";
-import { useFavoriteTeam } from "../use-favorite-team";
+import { useFavoriteTeam } from "../hooks/use-favorite-team";
 import { PillTabs, panelId, tabId } from "./pill-tabs";
 import { EditTeamDialog } from "./team-dialogs";
 import { TeamMembers } from "./team-members";

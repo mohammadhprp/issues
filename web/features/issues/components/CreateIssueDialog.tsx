@@ -32,8 +32,8 @@ import { ApiError } from "@/lib/api/client";
 import type { CreateIssueInput } from "@/lib/api/issues";
 import type { IssueType, Member, Project } from "@/types";
 
-import { listSprints, listIssues } from "./api";
-import { useCreateIssue } from "./hooks";
+import { listSprints, listIssues } from "../api";
+import { useCreateIssue } from "../hooks";
 
 const formSchema = z.object({
   project_id: z.string().min(1, "Select a project"),

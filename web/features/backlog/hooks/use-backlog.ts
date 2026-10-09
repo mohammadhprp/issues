@@ -27,7 +27,7 @@ import {
   invalidateSprintList,
   invalidateSprintScope,
   sprintKeys,
-} from "@/features/sprints/keys";
+} from "@/features/sprints/lib/keys";
 
 export { useQuickUpdateIssue } from "@/features/board/hooks/use-board";
 

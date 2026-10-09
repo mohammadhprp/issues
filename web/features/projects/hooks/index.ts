@@ -26,8 +26,8 @@ import {
   listProjectMembers,
   listProjectSprints,
   removeProjectMember,
-} from "./api";
-import type { EpicsReport, ProjectOverview } from "./types";
+} from "../api";
+import type { EpicsReport, ProjectOverview } from "../types";
 
 export const projectKeys = {
   members: (projectId: ID) => queryKeys.projects.members(projectId),

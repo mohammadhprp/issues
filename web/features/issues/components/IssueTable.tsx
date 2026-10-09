@@ -13,7 +13,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatDueDate, isOverdue, relativeTime } from "@/lib/format";
+import { formatDueDate, isOverdue, relativeTime } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 import type { IssueSummary, Sprint } from "@/types";
 

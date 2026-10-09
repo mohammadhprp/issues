@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 
 import { isWorkspaceAdmin } from "../lib/roles";

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { useDesign } from "@/lib/design-store";
+import { useDesign } from "@/lib/stores/design-store";
 
 /**
  * Applies the persisted design as `data-theme` on `<html>`. Mode (light/dark)

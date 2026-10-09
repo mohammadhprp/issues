@@ -3,7 +3,7 @@
 import { EditorContent, useEditor } from "@tiptap/react";
 import * as React from "react";
 
-import { sanitizeHtml } from "../sanitize";
+import { sanitizeHtml } from "../../lib/sanitize";
 import { wikiProseClass } from "./editor-styles";
 import { wikiExtensions } from "./extensions/kit";
 

@@ -5,7 +5,7 @@ import {
   invalidateSprintList,
   invalidateSprintScope,
   sprintKeys,
-} from "@/features/sprints/keys";
+} from "@/features/sprints/lib/keys";
 
 const PROJECT = "proj_1";
 const SPRINT = "spr_3";

@@ -36,13 +36,13 @@ import {
 import { WikiLocationControl } from "@/components/wiki/wiki-location-control";
 import { WikiSaveStatus } from "@/components/wiki/wiki-save-status";
 import { WikiTagsEditor } from "@/components/wiki/wiki-tags-editor";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/types";
 
-import type { WikiPageDetail, WikiVisibility } from "./api";
+import type { WikiPageDetail, WikiVisibility } from "../api";
 import { EmojiPicker } from "./EmojiPicker";
-import type { WikiAutosave, WikiDraft } from "./hooks/use-wiki-autosave";
+import type { WikiAutosave, WikiDraft } from "../hooks/use-wiki-autosave";
 
 export type WikiViewMode = "edit" | "read";
 

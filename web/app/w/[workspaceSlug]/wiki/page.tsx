@@ -2,7 +2,7 @@
 
 import { useSession } from "@/components/providers/session-provider";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { WikiExperience } from "@/features/wiki/WikiExperience";
+import { WikiExperience } from "@/features/wiki/components/WikiExperience";
 
 /** Workspace-root wiki: nested pages with a rich editor, outline and search. */
 export default function WorkspaceWikiPage() {

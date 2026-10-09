@@ -14,7 +14,7 @@ import {
 import { WikiNodeIcon } from "@/components/wiki/wiki-node-icon";
 import { cn } from "@/lib/utils";
 
-import type { WikiTreeNode } from "./api";
+import type { WikiTreeNode } from "../api";
 
 export interface MovePageDialogProps {
   open: boolean;

@@ -1,4 +1,4 @@
-import type { WikiTreeNode } from "./api";
+import type { WikiTreeNode } from "../api";
 
 export interface FlatWikiPage {
   page: WikiTreeNode;

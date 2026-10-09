@@ -19,9 +19,9 @@ import {
   removeAdminWorkspaceMember,
   updateAdminSettings,
   updateAdminUser,
-} from "./api";
-import { applySettingsPatch } from "./lib/settings";
-import type { AdminSettings, AdminSettingsPatch, AdminUserPatch } from "./types";
+} from "../api";
+import { applySettingsPatch } from "../lib/settings";
+import type { AdminSettings, AdminSettingsPatch, AdminUserPatch } from "../types";
 
 export const adminKeys = {
   all: ["admin"] as const,

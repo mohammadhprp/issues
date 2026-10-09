@@ -7,7 +7,7 @@ import type {
   WorkTabMeta,
   WorkspaceIssue,
   WorkspaceIssueQuery,
-} from "./types";
+} from "../types";
 
 export const WORK_TABS: WorkTabMeta[] = [
   {

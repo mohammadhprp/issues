@@ -25,7 +25,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { WikiNodeIcon } from "@/components/wiki/wiki-node-icon";
 import { cn } from "@/lib/utils";
 
-import { nodeTags, type WikiTreeNode } from "./api";
+import { nodeTags, type WikiTreeNode } from "../api";
 
 export type WikiCreateKind = "page" | "folder";
 

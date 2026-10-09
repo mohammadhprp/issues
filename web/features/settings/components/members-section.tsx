@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isWorkspaceAdmin, isWorkspaceOwner, workspaceRoleLabel } from "@/features/settings/lib/roles";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import type { WorkspaceInvite } from "@/lib/api/workspaces";
 import type { Member, WorkspaceRole } from "@/types";
 

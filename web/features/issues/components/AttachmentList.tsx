@@ -7,14 +7,14 @@ import { UserAvatar } from "@/components/domain/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { API_BASE_URL } from "@/lib/api/client";
-import { formatBytes, relativeTime } from "@/lib/format";
+import { formatBytes, relativeTime } from "@/lib/utils/format";
 import type { Attachment } from "@/types";
 
 import { SectionEmpty } from "@/components/issues/section-empty";
 import { StorageNotice } from "@/components/issues/storage-notice";
 
-import { useAttachmentUpload } from "./hooks";
-import type { StorageAvailability } from "./types";
+import { useAttachmentUpload } from "../hooks";
+import type { StorageAvailability } from "../types";
 
 export interface AttachmentListProps {
   issueId: string;

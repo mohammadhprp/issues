@@ -5,8 +5,8 @@ import * as React from "react";
 
 import type { Member, WikiPage } from "@/types";
 
-import { absoluteFileUrl, type UploadedFile, type WikiScope } from "../api";
-import { sanitizeHtml } from "../sanitize";
+import { absoluteFileUrl, type UploadedFile, type WikiScope } from "../../api";
+import { sanitizeHtml } from "../../lib/sanitize";
 import { EditorToolbar } from "./EditorToolbar";
 import { wikiProseClass } from "./editor-styles";
 import { wikiExtensions } from "./extensions/kit";

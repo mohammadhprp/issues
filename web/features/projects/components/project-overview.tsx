@@ -29,7 +29,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listIssues } from "@/lib/api/issues";
 import { queryKeys } from "@/lib/query/keys";
-import { formatDueDate, relativeTime } from "@/lib/format";
+import { formatDueDate, relativeTime } from "@/lib/utils/format";
 import type { Member, Sprint } from "@/types";
 
 import { useProjectMembers, useProjectOverview, useProjectSprints } from "../hooks";

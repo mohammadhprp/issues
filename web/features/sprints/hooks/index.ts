@@ -20,8 +20,8 @@ import {
   type CreateSprintInput,
   type StartSprintInput,
   type UpdateSprintInput,
-} from "./api";
-import { sprintKeys } from "./keys";
+} from "../api";
+import { sprintKeys } from "../lib/keys";
 
 export { sprintKeys };
 

@@ -19,7 +19,7 @@ import {
   type CommandAction,
 } from "@/components/providers/command-menu-provider";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { useCreateIssueContext } from "@/features/issues/CreateIssueProvider";
+import { useCreateIssueContext } from "@/features/issues/components/CreateIssueProvider";
 import { useCanCreateWorkspace } from "@/lib/hooks/use-auth-config";
 import { WORKSPACE_NAV } from "@/lib/navigation";
 import { isEditableTarget } from "@/lib/utils";

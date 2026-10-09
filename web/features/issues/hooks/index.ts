@@ -16,7 +16,7 @@ import {
   invalidateSprintList,
   invalidateSprintScope,
   sprintKeys,
-} from "@/features/sprints/keys";
+} from "@/features/sprints/lib/keys";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type {
@@ -29,8 +29,8 @@ import type {
   Sprint,
 } from "@/types";
 
-import * as issuesApi from "./api";
-import type { IssueActivityEntry, IssueFilterState, StorageAvailability } from "./types";
+import * as issuesApi from "../api";
+import type { IssueActivityEntry, IssueFilterState, StorageAvailability } from "../types";
 
 // -------------------------------------------------------------------- keys --
 

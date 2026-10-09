@@ -20,7 +20,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/lib/api/notifications";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 import type { AppNotification, Paginated } from "@/types";
 

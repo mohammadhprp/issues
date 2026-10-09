@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/domain/status-badge";
 import { TypeIcon } from "@/components/domain/type-icon";
 import { UserAvatar } from "@/components/domain/user-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatDueDate, isOverdue } from "@/lib/format";
+import { formatDueDate, isOverdue } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 
 import type { WorkspaceIssue } from "../types";

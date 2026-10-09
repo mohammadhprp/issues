@@ -8,7 +8,7 @@ import { useMounted } from "@/lib/hooks/use-mounted";
 import { queryKeys } from "@/lib/query/keys";
 import type { ID, Project, Sprint } from "@/types";
 
-import { getWorkspaceReport, type WorkspaceReport } from "./api";
+import { getWorkspaceReport, type WorkspaceReport } from "../api";
 
 export const homeKeys = {
   report: (workspaceId: ID) => ["workspaces", workspaceId, "report", "home"] as const,
@@ -92,7 +92,7 @@ const ALL_SECTION_IDS = HOME_SECTIONS.map((section) => section.id);
 const VALID_SECTION_IDS = new Set<string>(ALL_SECTION_IDS);
 
 /**
- * Tiny external store (mirrors `lib/sidebar-store.ts`): reads localStorage once
+ * Tiny external store (mirrors `lib/stores/sidebar-store.ts`): reads localStorage once
  * and caches the result so `getSnapshot` stays referentially stable, which keeps
  * SSR/hydration identical and avoids cascading renders.
  */

@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import type { OutlineHeading } from "./outline";
+import type { OutlineHeading } from "../lib/outline";
 
 export interface PageOutlineProps {
   headings: OutlineHeading[];

@@ -7,7 +7,7 @@ import {
   getSidebarCollapsedServer,
   subscribeSidebar,
   toggleSidebarCollapsed,
-} from "@/lib/sidebar-store";
+} from "@/lib/stores/sidebar-store";
 
 /** Collapsible sections of the workspace sidebar. */
 export type SidebarGroupId = "workspace" | "teams" | "projects";
@@ -31,7 +31,7 @@ const DEFAULT_PREFS: SidebarPrefs = {
 
 /**
  * Tiny external store for sidebar preferences (group collapse + What's-new
- * dismissal), mirroring `lib/sidebar-store.ts`: read localStorage once and keep
+ * dismissal), mirroring `lib/stores/sidebar-store.ts`: read localStorage once and keep
  * a stable snapshot so SSR/first paint agree and re-renders stay cheap.
  */
 let prefsCache: SidebarPrefs = DEFAULT_PREFS;

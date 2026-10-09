@@ -7,7 +7,7 @@ import {
   type WikiNodeMeta,
   type WikiScope,
   type WikiTreeNode,
-} from "./api";
+} from "../api";
 
 type TreePatch = WikiPage & Partial<WikiNodeMeta>;
 

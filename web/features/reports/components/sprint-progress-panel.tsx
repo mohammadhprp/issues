@@ -6,7 +6,7 @@ import { Section } from "@/components/common/section";
 import { ProgressBar } from "@/components/domain/progress-bar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 import type { Sprint } from "@/types";
 

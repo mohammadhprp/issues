@@ -20,7 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/utils/format";
 import type { ID } from "@/types";
 
 import { AdminWorkspaceMemberList } from "./admin-workspace-member-list";

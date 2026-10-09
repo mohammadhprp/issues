@@ -19,8 +19,8 @@ import {
   useIssueList,
   useProjectIssues,
   useProjectSprints,
-} from "./hooks";
-import { useIssueFilters } from "./filters";
+} from "../hooks";
+import { useIssueFilters } from "../lib/filters";
 
 export interface IssuesViewProps {
   /** Present when the route is the deep-linked issue detail. */

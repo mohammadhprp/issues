@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listNotifications } from "@/lib/api/notifications";
-import { formatDueDate, isOverdue, relativeTime } from "@/lib/format";
+import { formatDueDate, isOverdue, relativeTime } from "@/lib/utils/format";
 import { queryKeys } from "@/lib/query/keys";
 import { cn } from "@/lib/utils";
 import type { Sprint } from "@/types";

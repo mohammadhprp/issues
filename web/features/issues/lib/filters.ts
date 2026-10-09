@@ -5,7 +5,7 @@ import * as React from "react";
 
 import type { IssueType, Priority } from "@/types";
 
-import { DEFAULT_SORT, type IssueFilterState, type IssueViewMode } from "./types";
+import { DEFAULT_SORT, type IssueFilterState, type IssueViewMode } from "../types";
 
 const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low"];
 const TYPES: IssueType[] = ["epic", "story", "task", "bug", "subtask"];

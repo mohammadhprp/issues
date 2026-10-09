@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { WikiTreeNode } from "@/features/wiki/api";
-import { findAncestors, findPage, firstPageId, flattenTree, subtreeIds } from "@/features/wiki/tree-utils";
+import { findAncestors, findPage, firstPageId, flattenTree, subtreeIds } from "@/features/wiki/lib/tree-utils";
 
 function node(id: string, title: string, children: WikiTreeNode[] = []): WikiTreeNode {
   return {

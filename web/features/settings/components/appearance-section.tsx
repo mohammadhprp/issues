@@ -6,7 +6,7 @@ import * as React from "react";
 
 import { Section } from "@/components/common/section";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DESIGNS, useDesign } from "@/lib/design-store";
+import { DESIGNS, useDesign } from "@/lib/stores/design-store";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { MODE_OPTIONS, SYSTEM_THEME, type ThemeMode } from "@/lib/themes";
 import { cn } from "@/lib/utils";

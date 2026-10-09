@@ -6,7 +6,7 @@ import { toast } from "@/components/ui/toast";
 import {
   invalidateSprintList,
   sprintKeys,
-} from "@/features/sprints/keys";
+} from "@/features/sprints/lib/keys";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type { Board, ID, IssueSummary, Sprint } from "@/types";

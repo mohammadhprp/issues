@@ -14,13 +14,13 @@ import {
   listTeams,
   removeTeamMember,
   updateTeam,
-} from "./api";
+} from "../api";
 import type {
   CreateTeamInput,
   TeamMemberRecord,
   TeamRecord,
   UpdateTeamInput,
-} from "./types";
+} from "../types";
 
 export const teamKeys = {
   list: (workspaceId: ID) => ["workspaces", workspaceId, "teams"] as const,

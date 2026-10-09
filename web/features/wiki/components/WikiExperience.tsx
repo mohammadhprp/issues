@@ -31,8 +31,8 @@ import { WikiFolderPanel } from "@/components/wiki/wiki-folder-panel";
 import { WikiShareDialog } from "@/components/wiki/wiki-share-dialog";
 import type { Member, WikiPage } from "@/types";
 
-import type { WikiScope, WikiSearchResult, WikiTreeNode, WikiVisibility } from "./api";
-import { getWikiPage, nodeTags, wikiKeys } from "./api";
+import type { WikiScope, WikiSearchResult, WikiTreeNode, WikiVisibility } from "../api";
+import { getWikiPage, nodeTags, wikiKeys } from "../api";
 import { WikiContentRenderer } from "./editor/WikiContentRenderer";
 import { WikiEditor } from "./editor/WikiEditor";
 import {
@@ -44,9 +44,9 @@ import {
   useWikiAutosave,
   useWikiPage,
   useWikiTree,
-} from "./hooks";
+} from "../hooks";
 import { MovePageDialog } from "./MovePageDialog";
-import { headingsFromHtml } from "./outline";
+import { headingsFromHtml } from "../lib/outline";
 import { PageOutline } from "./PageOutline";
 import { PageTree, type WikiCreateKind } from "./PageTree";
 import { WikiPageHeader, type WikiViewMode } from "./WikiPageHeader";
@@ -57,7 +57,7 @@ import {
   findPage,
   firstPageId,
   moveTargets,
-} from "./tree-utils";
+} from "../lib/tree-utils";
 
 export interface WikiExperienceProps {
   scope: WikiScope;

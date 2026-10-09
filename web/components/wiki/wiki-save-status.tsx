@@ -2,7 +2,7 @@
 
 import { AlertCircle, Check, Loader2, Pencil } from "lucide-react";
 
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 
 import type { AutosaveStatus } from "@/features/wiki/hooks/use-wiki-autosave";

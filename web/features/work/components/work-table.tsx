@@ -10,7 +10,7 @@ import { TypeIcon } from "@/components/domain/type-icon";
 import { UserAvatar } from "@/components/domain/user-avatar";
 import { DataTable } from "@/components/ui/data-table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatDueDate, isOverdue, relativeTime } from "@/lib/format";
+import { formatDueDate, isOverdue, relativeTime } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 
 import { dueSortValue, priorityRank, updatedSortValue } from "../lib";

@@ -16,7 +16,7 @@ export type { DesignId };
 
 /**
  * Tiny external store for the design-system preference, mirroring
- * `lib/sidebar-store.ts`. Using a store (via `useSyncExternalStore`) instead of
+ * `lib/stores/sidebar-store.ts`. Using a store (via `useSyncExternalStore`) instead of
  * a mount effect avoids hydration mismatch and cascading renders, while still
  * persisting to localStorage. `data-theme` is written by `DesignThemeSync`.
  */

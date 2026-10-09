@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PropertyMenu, type PropertyOption } from "@/components/issues/property-menu";
 
-import type { IssueFilterState, IssueViewMode } from "./types";
+import type { IssueFilterState, IssueViewMode } from "../types";
 
 export interface IssueFiltersProps {
   statuses: ProjectStatus[];

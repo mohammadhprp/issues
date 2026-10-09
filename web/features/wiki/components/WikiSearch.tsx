@@ -5,11 +5,11 @@ import * as React from "react";
 
 import { Input } from "@/components/ui/input";
 import { WikiPageIcon } from "@/components/wiki/wiki-page-icon";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 
-import type { WikiScope, WikiSearchResult } from "./api";
-import { useWikiSearch } from "./hooks/use-wiki-search";
+import type { WikiScope, WikiSearchResult } from "../api";
+import { useWikiSearch } from "../hooks/use-wiki-search";
 
 function useDebouncedValue<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = React.useState(value);

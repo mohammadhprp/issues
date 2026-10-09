@@ -3,7 +3,7 @@
 import { useProject } from "@/components/providers/project-provider";
 import { useSession } from "@/components/providers/session-provider";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { WikiExperience } from "@/features/wiki/WikiExperience";
+import { WikiExperience } from "@/features/wiki/components/WikiExperience";
 
 /** Project wiki: documentation scoped to a single project. */
 export default function ProjectWikiPage() {

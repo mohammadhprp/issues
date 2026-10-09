@@ -6,7 +6,7 @@ import * as React from "react";
 import type { WikiPage } from "@/types";
 
 import { updateWikiPage, wikiKeys, type UpdateWikiPageInput, type WikiScope } from "../api";
-import { updateTreePage } from "../cache";
+import { updateTreePage } from "../lib/cache";
 
 export type AutosaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 

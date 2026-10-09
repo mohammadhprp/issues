@@ -6,11 +6,11 @@ import * as React from "react";
 import { UserAvatar } from "@/components/domain/user-avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 import type { IssueSummary, Member, ProjectStatus, Sprint } from "@/types";
 
-import type { IssueActivityEntry } from "./types";
+import type { IssueActivityEntry } from "../types";
 
 export interface ActivityTimelineProps {
   entries: IssueActivityEntry[];

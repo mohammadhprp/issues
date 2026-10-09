@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import { listNotifications, markAllNotificationsRead } from "@/lib/api/notifications";
 import { queryKeys } from "@/lib/query/keys";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 
 /** Bell menu surfacing recent unread notifications (spec §16). */

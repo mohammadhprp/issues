@@ -24,11 +24,11 @@ import {
   projectKeyFromIssueKey,
   teamHref,
   wikiHref,
-} from "@/features/search/links";
+} from "@/features/search/lib/links";
 import {
   useGlobalSearch,
   useProjectIndex,
-} from "@/features/search/use-global-search";
+} from "@/features/search/hooks/use-global-search";
 import type { GlobalSearchIssue } from "@/lib/api/search";
 import { cn } from "@/lib/utils";
 

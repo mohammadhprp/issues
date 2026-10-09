@@ -14,13 +14,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import type { IssueComment } from "@/types";
 
 import { RichTextEditor, RichTextView, type MentionCandidate } from "@/components/issues/rich-text";
 import { SectionEmpty } from "@/components/issues/section-empty";
 
-import { useCommentMutations, useIssueComments } from "./hooks";
+import { useCommentMutations, useIssueComments } from "../hooks";
 
 export interface CommentThreadProps {
   issueId: string;

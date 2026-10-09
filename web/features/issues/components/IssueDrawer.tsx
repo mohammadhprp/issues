@@ -61,9 +61,9 @@ import {
   useProjectIssues,
   useStorageAvailability,
   useUpdateIssue,
-} from "./hooks";
+} from "../hooks";
 import { useCreateIssueContext } from "./CreateIssueProvider";
-import type { StorageAvailability } from "./types";
+import type { StorageAvailability } from "../types";
 
 export interface IssueDrawerProps {
   issueRef: string;

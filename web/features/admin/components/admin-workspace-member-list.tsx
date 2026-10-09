@@ -18,7 +18,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { useSession } from "@/components/providers/session-provider";
 import { UserAvatar } from "@/components/domain/user-avatar";
 import { workspaceRoleLabel } from "@/features/settings/lib/roles";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import type { ID, WorkspaceRole } from "@/types";
 
 import { AdminTable, type AdminTableColumn } from "./admin-table";

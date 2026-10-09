@@ -12,7 +12,7 @@ import {
   type WikiPageDetail,
   type WikiScope,
 } from "../api";
-import { updateTreePage } from "../cache";
+import { updateTreePage } from "../lib/cache";
 
 /** Create a page (root or nested) and refresh the tree. */
 export function useCreateWikiPage(scope: WikiScope) {

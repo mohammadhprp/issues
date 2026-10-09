@@ -6,7 +6,7 @@ import {
 import { avatarColor } from "@/lib/utils";
 import type { QueryValue } from "@/lib/api/client";
 
-import type { ReportRange, ReportRangeKey } from "./api";
+import type { ReportRange, ReportRangeKey } from "../api";
 
 /**
  * Reports presentation + metric helpers.

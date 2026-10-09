@@ -4,7 +4,7 @@ import { GitMerge, GitPullRequest, GitBranch, ExternalLink } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { relativeTime } from "@/lib/format";
+import { relativeTime } from "@/lib/utils/format";
 import type { CodeLink } from "@/types";
 
 import { SectionEmpty } from "@/components/issues/section-empty";

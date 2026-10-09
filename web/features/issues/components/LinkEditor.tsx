@@ -15,7 +15,7 @@ import type { IssueLink, IssueSummary } from "@/types";
 
 import { SectionEmpty } from "@/components/issues/section-empty";
 
-import { useLinkMutations } from "./hooks";
+import { useLinkMutations } from "../hooks";
 
 const RELATIONS: Array<{ value: string; label: string }> = [
   { value: "blocks", label: "blocks" },
