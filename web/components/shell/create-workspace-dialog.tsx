@@ -19,8 +19,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
+import { WORKSPACE_CREATION_DISABLED_REASON } from "@/features/admin/lib/gating";
 import { createWorkspace } from "@/lib/api/workspaces";
 import { ApiError } from "@/lib/api/client";
+import { useCanCreateWorkspace } from "@/lib/hooks/use-auth-config";
 import { queryKeys } from "@/lib/query/keys";
 
 const schema = z.object({
@@ -52,6 +54,7 @@ export interface CreateWorkspaceDialogProps {
 export function CreateWorkspaceDialog({ open, onOpenChange }: CreateWorkspaceDialogProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const canCreate = useCanCreateWorkspace();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -77,6 +80,24 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: CreateWorkspaceDia
       );
     },
   });
+
+  if (!canCreate) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Workspace creation is disabled</DialogTitle>
+            <DialogDescription>{WORKSPACE_CREATION_DISABLED_REASON}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

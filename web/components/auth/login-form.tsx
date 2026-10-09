@@ -15,6 +15,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { toast } from "@/components/ui/toast";
+import {
+  REGISTRATION_DISABLED_MESSAGE,
+  isRegistrationOpen,
+} from "@/features/admin/lib/gating";
+import { useAuthConfig } from "@/lib/hooks/use-auth-config";
 import { login } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { safeNextPath } from "@/lib/utils";
@@ -32,6 +37,8 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next");
+  const { data: instanceFlags } = useAuthConfig();
+  const registrationOpen = isRegistrationOpen(instanceFlags);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -115,12 +122,18 @@ export function LoginForm() {
         {mutation.isPending ? "Signing in…" : "Sign in"}
       </Button>
 
-      <p className="text-center text-sm text-muted-foreground">
-        New to Issues?{" "}
-        <Link href="/register" className="font-medium text-foreground hover:underline">
-          Create an account
-        </Link>
-      </p>
+      {registrationOpen ? (
+        <p className="text-center text-sm text-muted-foreground">
+          New to Issues?{" "}
+          <Link href="/register" className="font-medium text-foreground hover:underline">
+            Create an account
+          </Link>
+        </p>
+      ) : (
+        <p className="text-center text-xs text-muted-foreground">
+          {REGISTRATION_DISABLED_MESSAGE}
+        </p>
+      )}
     </form>
   );
 }

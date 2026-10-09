@@ -14,8 +14,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { toast } from "@/components/ui/toast";
+import { adminErrorMessage } from "@/features/admin/lib/errors";
+import {
+  REGISTRATION_DISABLED_MESSAGE,
+  isRegistrationOpen,
+} from "@/features/admin/lib/gating";
+import { useAuthConfig } from "@/lib/hooks/use-auth-config";
 import { register as registerAccount } from "@/lib/api/auth";
-import { ApiError } from "@/lib/api/client";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Enter your full name").max(80),
@@ -28,6 +33,10 @@ type FormValues = z.infer<typeof schema>;
 export function RegisterForm() {
   const { setSession } = useSession();
   const router = useRouter();
+  const { data: instanceFlags } = useAuthConfig();
+  // Unknown (still loading) fails open; the API is the source of truth.
+  const registrationClosed =
+    instanceFlags !== undefined && !isRegistrationOpen(instanceFlags);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -44,8 +53,22 @@ export function RegisterForm() {
     },
   });
 
-  const errorMessage =
-    mutation.error instanceof ApiError ? mutation.error.message : null;
+  const errorMessage = adminErrorMessage(
+    mutation.error,
+    "Could not create your account.",
+  );
+
+  if (registrationClosed) {
+    return (
+      <div className="space-y-4 text-center">
+        <h2 className="text-sm font-semibold text-foreground">Registration is closed</h2>
+        <p className="text-sm text-muted-foreground">{REGISTRATION_DISABLED_MESSAGE}</p>
+        <Button asChild className="w-full">
+          <Link href="/login">Back to sign in</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form

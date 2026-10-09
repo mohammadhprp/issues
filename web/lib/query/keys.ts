@@ -7,6 +7,7 @@ import type { NotificationListParams } from "@/lib/api/notifications";
  */
 export const queryKeys = {
   session: ["session"] as const,
+  authConfig: ["auth", "config"] as const,
 
   workspaces: {
     all: ["workspaces"] as const,

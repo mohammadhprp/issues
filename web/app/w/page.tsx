@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { useSession } from "@/components/providers/session-provider";
+import { RoleGate } from "@/components/settings/role-gate";
 import { CreateWorkspaceDialog } from "@/components/shell/create-workspace-dialog";
 import { FullPageLoader } from "@/components/shell/app-shell-skeleton";
+import { WORKSPACE_CREATION_DISABLED_REASON } from "@/features/admin/lib/gating";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { acceptPendingInvites, listPendingInvites } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
+import { useCanCreateWorkspace } from "@/lib/hooks/use-auth-config";
 
 /**
  * Workspace entry point. Users with a workspace go straight into it. Users with
@@ -20,6 +23,7 @@ import { ApiError } from "@/lib/api/client";
 export default function WorkspaceIndexPage() {
   const { user, workspaces, isLoading, refetch } = useSession();
   const router = useRouter();
+  const canCreate = useCanCreateWorkspace();
   const [createOpen, setCreateOpen] = React.useState(false);
   const [joining, setJoining] = React.useState(false);
 
@@ -98,9 +102,19 @@ export default function WorkspaceIndexPage() {
             <Button className="w-full" onClick={() => void joinAll()} disabled={joining}>
               {joining ? "Joining…" : invites.length === 1 ? "Join workspace" : "Join all"}
             </Button>
-            <Button variant="outline" className="w-full" onClick={() => setCreateOpen(true)}>
-              Create a new workspace instead
-            </Button>
+            <RoleGate
+              allowed={canCreate}
+              reason={WORKSPACE_CREATION_DISABLED_REASON}
+              className="w-full"
+            >
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setCreateOpen(true)}
+              >
+                Create a new workspace instead
+              </Button>
+            </RoleGate>
           </>
         ) : (
           <div className="space-y-4 text-center">
@@ -114,9 +128,15 @@ export default function WorkspaceIndexPage() {
                 it&apos;s created.
               </p>
             </div>
-            <Button className="w-full" onClick={() => setCreateOpen(true)}>
-              Create workspace
-            </Button>
+            <RoleGate
+              allowed={canCreate}
+              reason={WORKSPACE_CREATION_DISABLED_REASON}
+              className="w-full"
+            >
+              <Button className="w-full" onClick={() => setCreateOpen(true)}>
+                Create workspace
+              </Button>
+            </RoleGate>
           </div>
         )}
       </div>

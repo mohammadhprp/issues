@@ -32,6 +32,7 @@ export interface User {
   name: string;
   avatar_url: string | null;
   timezone: string;
+  is_super_admin: boolean;
   created_at: ISODateTime;
 }
 

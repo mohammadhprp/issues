@@ -20,6 +20,7 @@ import {
 } from "@/components/providers/command-menu-provider";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useCreateIssueContext } from "@/features/issues/CreateIssueProvider";
+import { useCanCreateWorkspace } from "@/lib/hooks/use-auth-config";
 import { WORKSPACE_NAV } from "@/lib/navigation";
 import { isEditableTarget } from "@/lib/utils";
 
@@ -32,6 +33,7 @@ export function WorkspaceCommands() {
   const { workspace, projects } = useWorkspace();
   const { resolvedTheme, setTheme } = useTheme();
   const { openCreate } = useCreateIssueContext();
+  const canCreateWorkspace = useCanCreateWorkspace();
 
   const base = `/w/${workspace.slug}`;
 
@@ -83,14 +85,18 @@ export function WorkspaceCommands() {
         keywords: ["new", "task", "bug", "story"],
         perform: () => openCreate(),
       },
-      {
-        id: "create:workspace",
-        label: "Create workspace",
-        group: "Create",
-        icon: Building2,
-        keywords: ["new", "workspace"],
-        perform: () => router.push("/w"),
-      },
+      ...(canCreateWorkspace
+        ? [
+            {
+              id: "create:workspace",
+              label: "Create workspace",
+              group: "Create",
+              icon: Building2,
+              keywords: ["new", "workspace"],
+              perform: () => router.push("/w"),
+            },
+          ]
+        : []),
       {
         id: "create:project",
         label: "Create project",
@@ -129,7 +135,7 @@ export function WorkspaceCommands() {
     ];
 
     return [...create, ...navigation, ...projectLinks, ...preferences];
-  }, [base, projects, resolvedTheme, router, setTheme, openCreate]);
+  }, [base, projects, resolvedTheme, router, setTheme, openCreate, canCreateWorkspace]);
 
   useRegisterCommands("workspace", actions);
 

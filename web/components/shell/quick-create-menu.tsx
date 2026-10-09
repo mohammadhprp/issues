@@ -5,6 +5,8 @@ import * as React from "react";
 
 import { useCommandMenu } from "@/components/providers/command-menu-provider";
 import { CreateWorkspaceDialog } from "@/components/shell/create-workspace-dialog";
+import { WORKSPACE_CREATION_DISABLED_REASON } from "@/features/admin/lib/gating";
+import { useCanCreateWorkspace } from "@/lib/hooks/use-auth-config";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -23,6 +25,7 @@ import { CreateProjectDialog } from "@/features/projects";
  */
 function QuickCreateMenu() {
   const { openMenu } = useCommandMenu();
+  const canCreate = useCanCreateWorkspace();
   const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
   const [projectOpen, setProjectOpen] = React.useState(false);
 
@@ -46,7 +49,11 @@ function QuickCreateMenu() {
             New project
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setWorkspaceOpen(true)}>
+          <DropdownMenuItem
+            onSelect={() => setWorkspaceOpen(true)}
+            disabled={!canCreate}
+            title={!canCreate ? WORKSPACE_CREATION_DISABLED_REASON : undefined}
+          >
             <Building2 />
             New workspace
           </DropdownMenuItem>

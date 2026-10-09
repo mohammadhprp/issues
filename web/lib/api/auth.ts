@@ -30,6 +30,16 @@ export function getSession(signal?: AbortSignal): Promise<SessionPayload> {
   return api.get<SessionPayload>("/auth/me", { signal });
 }
 
+/** Public instance flags that gate registration and workspace creation. */
+export interface AuthConfig {
+  registration_enabled: boolean;
+  workspace_creation_enabled: boolean;
+}
+
+export function getAuthConfig(signal?: AbortSignal): Promise<AuthConfig> {
+  return api.get<AuthConfig>("/auth/config", { signal });
+}
+
 /** Workspace invitations addressed to the signed-in user's email. */
 export interface PendingInvite {
   id: string;

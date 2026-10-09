@@ -18,8 +18,11 @@ import { Building2, Plus } from "lucide-react";
 import Link from "next/link";
 
 import { CreateWorkspaceDialog } from "@/components/shell/create-workspace-dialog";
+import { RoleGate } from "@/components/settings/role-gate";
 import { CreateIssueProvider } from "@/features/issues";
+import { WORKSPACE_CREATION_DISABLED_REASON } from "@/features/admin/lib/gating";
 import { listProjects } from "@/lib/api/projects";
+import { useCanCreateWorkspace } from "@/lib/hooks/use-auth-config";
 import { useWorkspaceBySlug, useWorkspaceMembers } from "@/lib/hooks/use-workspace";
 import { queryKeys } from "@/lib/query/keys";
 
@@ -38,6 +41,7 @@ export default function WorkspaceLayout({
   const { workspace, isLoading: workspaceLoading } = useWorkspaceBySlug(slug);
   const router = useRouter();
   const pathname = usePathname();
+  const canCreate = useCanCreateWorkspace();
   const [createOpen, setCreateOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -72,10 +76,12 @@ export default function WorkspaceLayout({
                 <Button variant="outline" asChild>
                   <Link href="/w">Switch workspace</Link>
                 </Button>
-                <Button onClick={() => setCreateOpen(true)}>
-                  <Plus />
-                  New workspace
-                </Button>
+                <RoleGate allowed={canCreate} reason={WORKSPACE_CREATION_DISABLED_REASON}>
+                  <Button onClick={() => setCreateOpen(true)}>
+                    <Plus />
+                    New workspace
+                  </Button>
+                </RoleGate>
               </div>
             }
           />

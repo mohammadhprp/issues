@@ -6,6 +6,8 @@ import * as React from "react";
 
 import { useSession } from "@/components/providers/session-provider";
 import { CreateWorkspaceDialog } from "@/components/shell/create-workspace-dialog";
+import { WORKSPACE_CREATION_DISABLED_REASON } from "@/features/admin/lib/gating";
+import { useCanCreateWorkspace } from "@/lib/hooks/use-auth-config";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -40,6 +42,7 @@ export interface WorkspaceSwitcherProps {
 /** Workspace switcher with a create action (spec §5 global sidebar). */
 function WorkspaceSwitcher({ workspace, collapsed = false }: WorkspaceSwitcherProps) {
   const { workspaces } = useSession();
+  const canCreate = useCanCreateWorkspace();
   const [createOpen, setCreateOpen] = React.useState(false);
 
   return (
@@ -77,7 +80,11 @@ function WorkspaceSwitcher({ workspace, collapsed = false }: WorkspaceSwitcherPr
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setCreateOpen(true)}>
+          <DropdownMenuItem
+            onSelect={() => setCreateOpen(true)}
+            disabled={!canCreate}
+            title={!canCreate ? WORKSPACE_CREATION_DISABLED_REASON : undefined}
+          >
             <Plus />
             Create workspace
           </DropdownMenuItem>

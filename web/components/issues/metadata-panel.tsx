@@ -45,6 +45,7 @@ function memberToUser(member: Member): User {
     name: member.name,
     avatar_url: member.avatar_url,
     timezone: "UTC",
+    is_super_admin: false,
     created_at: member.created_at,
   };
 }
