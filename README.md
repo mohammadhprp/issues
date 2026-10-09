@@ -100,6 +100,8 @@ scripts/   Helper folders for seed, dev and CI
 
 - [Development setup](docs/development/setup.md) — requirements, env vars, run,
   Docker, MinIO, GitHub/GitLab, SMTP, tests.
+- [Deployment images](docs/development/deployment.md) — published backend and web
+  images, tagging and consuming them.
 - [Architecture overview](docs/architecture/overview.md)
 - [Domain model](docs/architecture/domain-model.md)
 - [Metrics definitions](docs/architecture/metrics.md)
