@@ -17,6 +17,7 @@ import (
 	"github.com/mohammadhprp/issues/internal/platform/apperr"
 	"github.com/mohammadhprp/issues/internal/platform/crypto"
 	"github.com/mohammadhprp/issues/internal/project"
+	"github.com/mohammadhprp/issues/internal/settings"
 	"github.com/mohammadhprp/issues/internal/team"
 	"github.com/mohammadhprp/issues/internal/wiki"
 	"github.com/mohammadhprp/issues/internal/workspace"
@@ -83,7 +84,7 @@ func newFixture(t *testing.T) *fixture {
 
 	rec := activity.NewRecorder()
 	enq := outbox.NewEnqueuer()
-	cfg := &config.Config{AppURL: "http://localhost:3000", JWTSecret: "wiki-test-secret"}
+	cfg := &config.Config{AppURL: "http://localhost:3000", JWTSecret: "wiki-test-secret", AllowWorkspaceCreation: true}
 
 	f := &fixture{t: t, ctx: ctx, db: d}
 	t.Cleanup(f.cleanup)
@@ -92,7 +93,7 @@ func newFixture(t *testing.T) *fixture {
 	f.memberName = "Member " + suffix
 	f.memberID = f.createUser(f.memberName, "itest-wiki-"+suffix+"-m@example.test")
 
-	f.workspaces = workspace.NewService(workspace.NewRepository(d.G), d.G, cfg, enq, nil)
+	f.workspaces = workspace.NewService(workspace.NewRepository(d.G), d.G, cfg, enq, settings.New(d.G, cfg), nil)
 	ws, err := f.workspaces.Create(ctx, f.ownerID, "Wiki WS "+suffix, "", "itest-wiki-"+suffix)
 	require.NoError(t, err)
 	f.workspaceID = ws.ID

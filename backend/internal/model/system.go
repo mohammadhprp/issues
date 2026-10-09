@@ -56,3 +56,14 @@ type Job struct {
 
 // TableName pins the table name.
 func (Job) TableName() string { return "jobs" }
+
+// PlatformSetting is a runtime platform-wide setting edited by super admins.
+type PlatformSetting struct {
+	Key       string         `gorm:"column:key;primaryKey" json:"key"`
+	Value     datatypes.JSON `gorm:"column:value;type:jsonb;not null" json:"value"`
+	UpdatedAt time.Time      `gorm:"column:updated_at;autoUpdateTime" json:"updated_at"`
+	UpdatedBy *string        `gorm:"column:updated_by;type:uuid" json:"updated_by"`
+}
+
+// TableName pins the table name.
+func (PlatformSetting) TableName() string { return "platform_settings" }

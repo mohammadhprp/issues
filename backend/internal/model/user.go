@@ -11,6 +11,7 @@ type User struct {
 	AvatarURL    *string `gorm:"column:avatar_url" json:"avatar_url"`
 	Timezone     string  `gorm:"column:timezone;not null;default:UTC" json:"timezone"`
 	IsActive     bool    `gorm:"column:is_active;not null;default:true" json:"is_active"`
+	IsSuperAdmin bool    `gorm:"column:is_super_admin;not null;default:false" json:"is_super_admin"`
 }
 
 // Session is a server-side login session. Only the token hash is stored.

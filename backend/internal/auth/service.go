@@ -15,6 +15,7 @@ import (
 	"github.com/mohammadhprp/issues/internal/platform/ids"
 	"github.com/mohammadhprp/issues/internal/platform/jwtutil"
 	"github.com/mohammadhprp/issues/internal/platform/log"
+	"github.com/mohammadhprp/issues/internal/settings"
 	"gorm.io/gorm"
 )
 
@@ -22,19 +23,21 @@ import (
 // (also delivered as HttpOnly cookies); each token carries a session id that is
 // recorded server-side so logout can revoke it.
 type Service struct {
-	repo   *Repository
-	cfg    *config.Config
-	outbox *outbox.Enqueuer
-	signer *jwtutil.Signer
+	repo     *Repository
+	cfg      *config.Config
+	outbox   *outbox.Enqueuer
+	settings *settings.Service
+	signer   *jwtutil.Signer
 }
 
 // NewService builds the auth service.
-func NewService(repo *Repository, cfg *config.Config, enq *outbox.Enqueuer) *Service {
+func NewService(repo *Repository, cfg *config.Config, enq *outbox.Enqueuer, st *settings.Service) *Service {
 	return &Service{
-		repo:   repo,
-		cfg:    cfg,
-		outbox: enq,
-		signer: jwtutil.New(cfg.JWTSecret, "issues", cfg.JWTTTL),
+		repo:     repo,
+		cfg:      cfg,
+		outbox:   enq,
+		settings: st,
+		signer:   jwtutil.New(cfg.JWTSecret, "issues", cfg.JWTTTL),
 	}
 }
 
@@ -46,6 +49,13 @@ type Session struct {
 
 // Register creates a user account and an initial session.
 func (s *Service) Register(ctx context.Context, email, name, password string) (*model.User, *Session, error) {
+	vals, err := s.settings.Get(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !vals.RegistrationEnabled {
+		return nil, nil, apperr.Forbidden("registration_disabled", "New account registration is disabled")
+	}
 	email = strings.ToLower(strings.TrimSpace(email))
 	name = strings.TrimSpace(name)
 	if _, err := mail.ParseAddress(email); err != nil {
@@ -66,7 +76,10 @@ func (s *Service) Register(ctx context.Context, email, name, password string) (*
 	if err != nil {
 		return nil, nil, err
 	}
-	u := &model.User{Email: email, Name: name, PasswordHash: hash, Timezone: "UTC", IsActive: true}
+	u := &model.User{
+		Email: email, Name: name, PasswordHash: hash, Timezone: "UTC", IsActive: true,
+		IsSuperAdmin: s.cfg.IsSuperAdminEmail(email),
+	}
 	if err := s.repo.CreateUser(ctx, u); err != nil {
 		return nil, nil, err
 	}

@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/mohammadhprp/issues/internal/admin"
 	"github.com/mohammadhprp/issues/internal/auth"
 	"github.com/mohammadhprp/issues/internal/config"
 	"github.com/mohammadhprp/issues/internal/db"
@@ -24,6 +26,7 @@ import (
 	"github.com/mohammadhprp/issues/internal/rbac"
 	"github.com/mohammadhprp/issues/internal/seed"
 	"github.com/mohammadhprp/issues/internal/server"
+	"github.com/mohammadhprp/issues/internal/settings"
 	"github.com/mohammadhprp/issues/internal/storage"
 	"github.com/mohammadhprp/issues/internal/workspace"
 )
@@ -55,6 +58,12 @@ func main() {
 	if err := db.Migrate(ctx, database); err != nil {
 		log.Error("migration failed", "error", err)
 		os.Exit(1)
+	}
+
+	// Promote any accounts listed in SUPER_ADMIN_EMAILS. Idempotent and additive:
+	// removing an email from the list never demotes an existing super admin.
+	if err := syncSuperAdmins(ctx, cfg, database); err != nil {
+		log.Warn("could not sync super admins from SUPER_ADMIN_EMAILS", "error", err)
 	}
 
 	switch command {
@@ -115,15 +124,19 @@ func runServer(ctx context.Context, cfg *config.Config, database *db.DB) {
 func wire(ctx context.Context, cfg *config.Config, database *db.DB) server.Deps {
 	checker := rbac.NewChecker(database.G)
 	enqueuer := outbox.NewEnqueuer()
+	settingsSvc := settings.New(database.G, cfg)
 
 	authRepo := auth.NewRepository(database.G)
-	authSvc := auth.NewService(authRepo, cfg, enqueuer)
+	authSvc := auth.NewService(authRepo, cfg, enqueuer, settingsSvc)
 	authHandler := auth.NewHandler(authSvc, cfg)
 
 	wsRepo := workspace.NewRepository(database.G)
 	s3, _ := storage.NewS3(ctx, cfg)
-	wsSvc := workspace.NewService(wsRepo, database.G, cfg, enqueuer, s3)
+	wsSvc := workspace.NewService(wsRepo, database.G, cfg, enqueuer, settingsSvc, s3)
 	wsHandler := workspace.NewHandler(wsSvc, checker)
+
+	adminSvc := admin.NewService(admin.NewRepository(database.G), settingsSvc, wsSvc)
+	adminHandler := admin.NewHandler(adminSvc)
 
 	deps := server.Deps{
 		DB:        database,
@@ -132,7 +145,24 @@ func wire(ctx context.Context, cfg *config.Config, database *db.DB) server.Deps 
 		Workspace: wsHandler,
 	}
 	deps.ExtraRoutes, deps.PublicRoutes = registerDomains(ctx, database, cfg, checker, enqueuer)
+	deps.ExtraRoutes = append(deps.ExtraRoutes, func(r chi.Router) { adminHandler.Routes(r) })
+	deps.PublicRoutes = append(deps.PublicRoutes, func(r chi.Router) { adminHandler.PublicRoutes(r) })
 	return deps
+}
+
+// syncSuperAdmins grants super-admin access to accounts listed in SUPER_ADMIN_EMAILS.
+func syncSuperAdmins(ctx context.Context, cfg *config.Config, database *db.DB) error {
+	if len(cfg.SuperAdminEmails) == 0 {
+		return nil
+	}
+	n, err := admin.NewRepository(database.G).SyncSuperAdmins(ctx, cfg.SuperAdminEmails)
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		log.Info("granted super admin access", "count", n)
+	}
+	return nil
 }
 
 // wireWorker constructs the outbox worker and registers handlers.

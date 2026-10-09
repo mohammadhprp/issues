@@ -27,6 +27,12 @@ type Config struct {
 
 	EncryptionKey string // 32-byte key, hex or raw; used for secret encryption
 
+	// SuperAdminEmails are lowercased. Matching accounts are super admins.
+	SuperAdminEmails []string
+	// Defaults for platform settings, used until a super admin saves a value.
+	AllowRegistration      bool
+	AllowWorkspaceCreation bool
+
 	S3Endpoint       string
 	S3PublicEndpoint string // browser-reachable endpoint used when signing URLs
 	S3Region         string
@@ -90,6 +96,10 @@ func Load() (*Config, error) {
 
 		EncryptionKey: env("ENCRYPTION_KEY", ""),
 
+		SuperAdminEmails:       lowerAll(splitCSV(os.Getenv("SUPER_ADMIN_EMAILS"))),
+		AllowRegistration:      envBool("ALLOW_REGISTRATION", true),
+		AllowWorkspaceCreation: envBool("ALLOW_WORKSPACE_CREATION", true),
+
 		S3Endpoint:       os.Getenv("S3_ENDPOINT"),
 		S3PublicEndpoint: os.Getenv("S3_PUBLIC_ENDPOINT"),
 		S3Region:         env("S3_REGION", "us-east-1"),
@@ -132,6 +142,17 @@ func (c *Config) IsProduction() bool { return c.AppEnv == "production" }
 
 func (c *Config) CookieSecure() bool { return c.IsProduction() }
 
+// IsSuperAdminEmail reports whether an email is listed in SUPER_ADMIN_EMAILS.
+func (c *Config) IsSuperAdminEmail(email string) bool {
+	email = strings.ToLower(strings.TrimSpace(email))
+	for _, e := range c.SuperAdminEmails {
+		if e == email {
+			return true
+		}
+	}
+	return false
+}
+
 func env(k, def string) string {
 	if v := os.Getenv(k); v != "" {
 		return v
@@ -169,6 +190,17 @@ func splitCSV(v string) []string {
 	for _, p := range parts {
 		if p = strings.TrimSpace(p); p != "" {
 			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// lowerAll lowercases and trims each element (emails compare case-insensitively).
+func lowerAll(in []string) []string {
+	out := make([]string, 0, len(in))
+	for _, v := range in {
+		if v = strings.ToLower(strings.TrimSpace(v)); v != "" {
+			out = append(out, v)
 		}
 	}
 	return out

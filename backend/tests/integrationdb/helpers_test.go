@@ -25,6 +25,7 @@ import (
 	"github.com/mohammadhprp/issues/internal/outbox"
 	"github.com/mohammadhprp/issues/internal/platform/crypto"
 	"github.com/mohammadhprp/issues/internal/project"
+	"github.com/mohammadhprp/issues/internal/settings"
 	"github.com/mohammadhprp/issues/internal/sprint"
 	"github.com/mohammadhprp/issues/internal/wiki"
 	"github.com/mohammadhprp/issues/internal/workspace"
@@ -99,7 +100,7 @@ func newFixture(t *testing.T) *fixture {
 
 	rec := activity.NewRecorder()
 	enq := outbox.NewEnqueuer()
-	cfg := &config.Config{AppURL: "http://localhost:3000", JWTSecret: "integration-test-secret"}
+	cfg := &config.Config{AppURL: "http://localhost:3000", JWTSecret: "integration-test-secret", AllowWorkspaceCreation: true}
 
 	f := &fixture{t: t, ctx: ctx, db: d}
 	t.Cleanup(f.cleanup)
@@ -118,7 +119,7 @@ func newFixture(t *testing.T) *fixture {
 	f.userID = u.ID
 
 	f.objects = &recordingObjects{}
-	f.workspaces = workspace.NewService(workspace.NewRepository(d.G), d.G, cfg, enq, f.objects)
+	f.workspaces = workspace.NewService(workspace.NewRepository(d.G), d.G, cfg, enq, settings.New(d.G, cfg), f.objects)
 	ws, err := f.workspaces.Create(ctx, u.ID, "Integration WS "+suffix, "", "itest-"+suffix)
 	require.NoError(t, err)
 	f.workspaceID = ws.ID

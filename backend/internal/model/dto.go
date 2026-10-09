@@ -4,23 +4,25 @@ import "time"
 
 // UserDTO is the API representation of a user.
 type UserDTO struct {
-	ID        string    `json:"id"`
-	Email     string    `json:"email"`
-	Name      string    `json:"name"`
-	AvatarURL *string   `json:"avatar_url"`
-	Timezone  string    `json:"timezone"`
-	CreatedAt time.Time `json:"created_at"`
+	ID           string    `json:"id"`
+	Email        string    `json:"email"`
+	Name         string    `json:"name"`
+	AvatarURL    *string   `json:"avatar_url"`
+	Timezone     string    `json:"timezone"`
+	IsSuperAdmin bool      `json:"is_super_admin"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 // DTO converts a user to its API representation.
 func (u *User) DTO() UserDTO {
 	return UserDTO{
-		ID:        u.ID,
-		Email:     u.Email,
-		Name:      u.Name,
-		AvatarURL: u.AvatarURL,
-		Timezone:  u.Timezone,
-		CreatedAt: u.CreatedAt,
+		ID:           u.ID,
+		Email:        u.Email,
+		Name:         u.Name,
+		AvatarURL:    u.AvatarURL,
+		Timezone:     u.Timezone,
+		IsSuperAdmin: u.IsSuperAdmin,
+		CreatedAt:    u.CreatedAt,
 	}
 }
 

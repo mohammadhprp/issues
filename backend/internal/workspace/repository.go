@@ -164,6 +164,17 @@ func (r *Repository) UserByEmail(ctx context.Context, email string) (*model.User
 	return &u, err
 }
 
+// UserIsSuperAdmin reports whether a user has platform super-admin access.
+func (r *Repository) UserIsSuperAdmin(ctx context.Context, userID string) (bool, error) {
+	var vals []bool
+	err := r.db.WithContext(ctx).Model(&model.User{}).
+		Where("id = ?", userID).Pluck("is_super_admin", &vals).Error
+	if err != nil {
+		return false, err
+	}
+	return len(vals) > 0 && vals[0], nil
+}
+
 // EnsureSettings creates the settings row if missing.
 func (r *Repository) EnsureSettings(ctx context.Context, workspaceID string) error {
 	s := &model.WorkspaceSetting{WorkspaceID: workspaceID}

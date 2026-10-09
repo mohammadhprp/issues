@@ -5,8 +5,10 @@ per source package:
 
 ```
 tests/
+├── config/        # internal/config
 ├── db/            # internal/db
 ├── integration/   # internal/integration
+├── integrationdb/ # DB-backed end-to-end flows (skipped without TEST_DATABASE_URL)
 ├── issue/         # internal/issue
 ├── notification/  # internal/notification
 ├── project/       # internal/project

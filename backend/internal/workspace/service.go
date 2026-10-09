@@ -12,6 +12,7 @@ import (
 	"github.com/mohammadhprp/issues/internal/platform/apperr"
 	"github.com/mohammadhprp/issues/internal/platform/ids"
 	"github.com/mohammadhprp/issues/internal/platform/log"
+	"github.com/mohammadhprp/issues/internal/settings"
 	"gorm.io/gorm"
 )
 
@@ -22,16 +23,17 @@ type ObjectDeleter interface {
 
 // Service implements workspace business rules.
 type Service struct {
-	repo    *Repository
-	db      *gorm.DB
-	cfg     *config.Config
-	outbox  *outbox.Enqueuer
-	objects ObjectDeleter
+	repo     *Repository
+	db       *gorm.DB
+	cfg      *config.Config
+	outbox   *outbox.Enqueuer
+	settings *settings.Service
+	objects  ObjectDeleter
 }
 
 // NewService builds the workspace service.
-func NewService(repo *Repository, db *gorm.DB, cfg *config.Config, enq *outbox.Enqueuer, objects ObjectDeleter) *Service {
-	return &Service{repo: repo, db: db, cfg: cfg, outbox: enq, objects: objects}
+func NewService(repo *Repository, db *gorm.DB, cfg *config.Config, enq *outbox.Enqueuer, st *settings.Service, objects ObjectDeleter) *Service {
+	return &Service{repo: repo, db: db, cfg: cfg, outbox: enq, settings: st, objects: objects}
 }
 
 // Delete permanently removes a workspace and everything in it. Database rows
@@ -60,6 +62,9 @@ func (s *Service) List(ctx context.Context, userID string) ([]model.WorkspaceDTO
 
 // Create creates a workspace with the caller as owner and initializes settings.
 func (s *Service) Create(ctx context.Context, userID, name, description, slug string) (*model.WorkspaceDTO, error) {
+	if err := s.authorizeCreate(ctx, userID); err != nil {
+		return nil, err
+	}
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return nil, apperr.Invalid("invalid_name", "Workspace name is required")
@@ -108,6 +113,26 @@ func (s *Service) Create(ctx context.Context, userID, name, description, slug st
 // Get loads a workspace by id.
 func (s *Service) Get(ctx context.Context, id string) (*model.Workspace, error) {
 	return s.repo.Get(ctx, id)
+}
+
+// authorizeCreate enforces the instance-wide workspace creation switch. Super
+// admins may always create workspaces; everyone else needs the setting enabled.
+func (s *Service) authorizeCreate(ctx context.Context, userID string) error {
+	isSuper, err := s.repo.UserIsSuperAdmin(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if isSuper {
+		return nil
+	}
+	vals, err := s.settings.Get(ctx)
+	if err != nil {
+		return err
+	}
+	if !vals.WorkspaceCreationEnabled {
+		return apperr.Forbidden("workspace_creation_disabled", "Workspace creation is disabled on this instance")
+	}
+	return nil
 }
 
 // Update applies a partial update to a workspace.
